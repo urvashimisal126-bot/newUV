@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -14,9 +14,13 @@ import {
   Scale,
   Table2,
   UploadCloud,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { useReview } from '../context/ReviewContext';
+import { formatBoroughLabel } from '../lib/analytics';
+import { isSpeechSynthesisSupported, speakText, stopSpeaking } from '../lib/speech';
 import type { PageId } from '../types/dataset';
 
 interface NavGroup {
@@ -65,10 +69,138 @@ const PAGE_TITLES: Record<PageId, { section: string; title: string }> = {
 };
 
 export function SidebarShell({ children }: { children: React.ReactNode }) {
-  const { activePage, setActivePage, report, filteredRecords, records } = useReview();
+  const {
+    activePage,
+    setActivePage,
+    report,
+    filteredRecords,
+    records,
+    boroughRows,
+    categoryRows,
+    agedRecords,
+    recommendations,
+    showToast,
+  } = useReview();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+
+  useEffect(() => {
+    stopSpeaking();
+    setSpeaking(false);
+  }, [activePage]);
+
+  useEffect(() => {
+    return () => stopSpeaking();
+  }, []);
+
+  const buildPageVoiceover = useCallback((): string => {
+    const title = PAGE_TITLES[activePage].title;
+    if (!report) {
+      return `You are on ${title}. No dataset is currently loaded. Use Upload Dataset to import a CSV or Excel file.`;
+    }
+
+    const openCount = filteredRecords.filter((r) => r.statusGroup === 'open').length;
+    const closedCount = filteredRecords.filter((r) => r.statusGroup === 'closed').length;
+    const known = openCount + closedCount;
+    const openPct = known > 0 ? `${((openCount / known) * 100).toFixed(1)} percent` : 'not available';
+
+    const topBorough = boroughRows[0];
+    const highestOpenBorough = [...boroughRows]
+      .filter((b) => b.openPct !== null && b.borough !== 'Missing / Unspecified')
+      .sort((a, b) => (b.openPct ?? 0) - (a.openPct ?? 0))[0];
+    const topCategory = categoryRows[0];
+    const oldest = agedRecords[0];
+
+    switch (activePage) {
+      case 'dashboard':
+        return `${title}. Showing ${filteredRecords.length.toLocaleString()} of ${records.length.toLocaleString()} service requests. ${openCount.toLocaleString()} are open and ${closedCount.toLocaleString()} are closed, with an open rate of ${openPct}. ${
+          topBorough
+            ? `${formatBoroughLabel(topBorough.borough)} has the highest volume with ${topBorough.totalRequests.toLocaleString()} requests. `
+            : ''
+        }${
+          highestOpenBorough
+            ? `${formatBoroughLabel(highestOpenBorough.borough)} has the highest open rate at ${highestOpenBorough.openPct?.toFixed(1)} percent. `
+            : ''
+        }${topCategory ? `The top category is ${topCategory.category} with ${topCategory.total.toLocaleString()} requests. ` : ''}${
+          oldest
+            ? `The oldest unresolved request is number ${oldest.record.uniqueId} in ${formatBoroughLabel(oldest.record.borough)}, open for ${oldest.ageDays.toFixed(1)} days.`
+            : ''
+        }`;
+
+      case 'boroughs': {
+        const summary = boroughRows
+          .slice(0, 5)
+          .map(
+            (b) =>
+              `${formatBoroughLabel(b.borough)} has ${b.totalRequests.toLocaleString()} requests and ${
+                b.openPct !== null ? `${b.openPct.toFixed(1)} percent open` : 'unknown open rate'
+              }`
+          )
+          .join('. ');
+        return `Fair Borough Comparison. ${summary}.`;
+      }
+
+      case 'classification': {
+        const cats = categoryRows
+          .slice(0, 4)
+          .map((c) => `${c.category} with ${c.total.toLocaleString()} requests and ${c.openCount.toLocaleString()} open`)
+          .join('. ');
+        return `Complaint Analysis across ${filteredRecords.length.toLocaleString()} requests. Top categories: ${cats}.`;
+      }
+
+      case 'aging':
+        return `Aging Requests. There are ${agedRecords.length.toLocaleString()} open requests with valid timestamps. ${
+          oldest
+            ? `The oldest open request is number ${oldest.record.uniqueId} in ${formatBoroughLabel(oldest.record.borough)}, aged ${oldest.ageDays.toFixed(1)} days.`
+            : ''
+        }`;
+
+      case 'evidence':
+        return `Evidence Explorer. Displaying ${filteredRecords.length.toLocaleString()} filtered service request records ready for inspection and CSV export.`;
+
+      case 'priority': {
+        const recSummary = recommendations
+          .slice(0, 3)
+          .map((r) => `${r.title}, affecting ${r.supportingCount.toLocaleString()} records`)
+          .join('. ');
+        return `Priority Review. ${recommendations.length} deterministic review rules triggered. ${recSummary}.`;
+      }
+
+      case 'handoff':
+        return `Shift Handoff Report. ${filteredRecords.length.toLocaleString()} records in view, ${openPct} open rate, and ${recommendations.length} flagged review items. ${
+          highestOpenBorough
+            ? `${formatBoroughLabel(highestOpenBorough.borough)} leads open rate at ${highestOpenBorough.openPct?.toFixed(1)} percent. `
+            : ''
+        }${
+          oldest
+            ? `Oldest unresolved request is number ${oldest.record.uniqueId} in ${formatBoroughLabel(oldest.record.borough)} at ${oldest.ageDays.toFixed(1)} days.`
+            : ''
+        }`;
+
+      default:
+        return `${title}. ${filteredRecords.length.toLocaleString()} records in view out of ${records.length.toLocaleString()} total.`;
+    }
+  }, [activePage, agedRecords, boroughRows, categoryRows, filteredRecords, recommendations, records.length, report]);
+
+  const handleToggleVoiceover = () => {
+    if (!isSpeechSynthesisSupported()) {
+      showToast('Voiceover is not supported in this browser.', 'error');
+      return;
+    }
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+      return;
+    }
+    const script = buildPageVoiceover();
+    speakText(script, {
+      onStart: () => setSpeaking(true),
+      onEnd: () => setSpeaking(false),
+      onError: () => setSpeaking(false),
+    });
+  };
 
   const notifications = useMemo(() => {
     if (!report) return [];
@@ -321,6 +453,25 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={handleToggleVoiceover}
+              aria-pressed={speaking}
+              title={speaking ? 'Stop page voiceover' : 'Listen to page summary'}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-ring border ${
+                speaking
+                  ? 'bg-teal-600 text-white border-teal-600'
+                  : 'bg-white text-[#101B35] border-[#E7EAF2] hover:bg-slate-50'
+              }`}
+            >
+              {speaking ? (
+                <VolumeX className="w-3.5 h-3.5" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5 text-[#4263EB]" />
+              )}
+              <span className="hidden sm:inline">{speaking ? 'Stop Audio' : 'Listen'}</span>
+            </button>
 
             <button
               type="button"

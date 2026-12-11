@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { SidebarShell } from './components/SidebarShell';
@@ -18,6 +18,10 @@ import { ReviewProvider, useReview } from './context/ReviewContext';
 
 function PageRouter() {
   const { activePage, toastMessage, toastTone, report, processingState } = useReview();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [activePage]);
 
   const showInitialSkeleton =
     !report &&

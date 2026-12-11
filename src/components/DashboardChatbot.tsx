@@ -1,7 +1,97 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Loader2, MessageCircle, Send, Trash2, User, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Loader2, Mic, MicOff, Send, Trash2, User, Volume2, VolumeX, X } from 'lucide-react';
 import { useReview } from '../context/ReviewContext';
 import { formatBoroughLabel } from '../lib/analytics';
+import {
+  getSpeechRecognitionConstructor,
+  isSpeechSynthesisSupported,
+  speakText,
+  stopSpeaking,
+  type SpeechRecognitionLike,
+} from '../lib/speech';
+
+function RobotHeadsetLogo({ className = 'w-8 h-8', animate = false }: { className?: string; animate?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Top antenna */}
+      <motion.g
+        animate={animate ? { rotate: [-4, 4, -4] } : undefined}
+        transition={animate ? { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } : undefined}
+        style={{ transformOrigin: '32px 20px' }}
+      >
+        <line x1="32" y1="11" x2="32" y2="20" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="32" cy="9" r="3.2" fill="currentColor" />
+      </motion.g>
+
+      {/* Headset headband */}
+      <path
+        d="M14 34C14 22.5 22 15 32 15C42 15 50 22.5 50 34"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+
+      {/* Left & Right earcups */}
+      <rect x="9.5" y="28" width="6.5" height="12" rx="3.25" fill="currentColor" />
+      <rect x="48" y="28" width="6.5" height="12" rx="3.25" fill="currentColor" />
+
+      {/* Boom microphone */}
+      <path
+        d="M12.5 39C13.5 47.5 21 51.5 31 51.5"
+        stroke="currentColor"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <rect x="28.5" y="48.5" width="7.5" height="5.5" rx="2.75" fill="currentColor" />
+
+      {/* Robot head */}
+      <rect x="17" y="21" width="30" height="22" rx="10.5" fill="currentColor" />
+      {/* Top forehead bump */}
+      <rect x="27" y="18.5" width="10" height="4" rx="2" fill="currentColor" />
+
+      {/* Eyes (blink gently when animated) */}
+      <motion.circle
+        cx="25"
+        cy="30"
+        r="2.4"
+        fill="#101B35"
+        animate={animate ? { scaleY: [1, 1, 0.15, 1, 1] } : undefined}
+        transition={
+          animate
+            ? { duration: 4, repeat: Infinity, times: [0, 0.45, 0.48, 0.51, 1], ease: 'easeInOut' }
+            : undefined
+        }
+        style={{ transformOrigin: '25px 30px' }}
+      />
+      <motion.circle
+        cx="39"
+        cy="30"
+        r="2.4"
+        fill="#101B35"
+        animate={animate ? { scaleY: [1, 1, 0.15, 1, 1] } : undefined}
+        transition={
+          animate
+            ? { duration: 4, repeat: Infinity, times: [0, 0.45, 0.48, 0.51, 1], ease: 'easeInOut' }
+            : undefined
+        }
+        style={{ transformOrigin: '39px 30px' }}
+      />
+
+      {/* Smile */}
+      <path
+        d="M27.5 35C27.5 37.8 29.5 39.5 32 39.5C34.5 39.5 36.5 37.8 36.5 35H27.5Z"
+        fill="#101B35"
+      />
+    </svg>
+  );
+}
 
 interface ChatEntry {
   id: string;
@@ -34,9 +124,22 @@ export function DashboardChatbot() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      recognitionRef.current?.abort();
+      setListening(false);
+      stopSpeaking();
+      setSpeakingId(null);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -173,14 +276,23 @@ export function DashboardChatbot() {
         return;
       }
 
+      const replyId = `${Date.now()}-m`;
       setMessages((prev) => [
         ...prev,
         {
-          id: `${Date.now()}-m`,
+          id: replyId,
           role: 'model',
           text: data.reply!,
         },
       ]);
+
+      if (autoSpeak && isSpeechSynthesisSupported()) {
+        speakText(data.reply!, {
+          onStart: () => setSpeakingId(replyId),
+          onEnd: () => setSpeakingId(null),
+          onError: () => setSpeakingId(null),
+        });
+      }
     } catch {
       setErrorMsg('Network error while contacting the dashboard assistant.');
     } finally {
@@ -188,18 +300,92 @@ export function DashboardChatbot() {
     }
   };
 
+  const toggleVoiceInput = () => {
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+
+    const RecognitionCtor = getSpeechRecognitionConstructor();
+    if (!RecognitionCtor) {
+      setErrorMsg('Voice input is not supported in this browser. Try Chrome or Edge.');
+      return;
+    }
+
+    setErrorMsg(null);
+    stopSpeaking();
+    setSpeakingId(null);
+
+    const recognition = new RecognitionCtor();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim() || '';
+      if (transcript) {
+        setInput(transcript);
+        void sendMessage(transcript);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      setListening(false);
+      if (event.error === 'not-allowed') {
+        setErrorMsg('Microphone permission denied. Allow microphone access to use voice input.');
+      } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
+        setErrorMsg(`Voice recognition error: ${event.error || 'unknown'}`);
+      }
+    };
+
+    recognition.onend = () => {
+      setListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    setListening(true);
+    recognition.start();
+  };
+
+  const toggleSpeakMessage = (id: string, text: string) => {
+    if (speakingId === id) {
+      stopSpeaking();
+      setSpeakingId(null);
+      return;
+    }
+    speakText(text, {
+      onStart: () => setSpeakingId(id),
+      onEnd: () => setSpeakingId(null),
+      onError: () => setSpeakingId(null),
+    });
+  };
+
   return (
     <>
       {!open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open Dashboard Chatbot"
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#4263EB] hover:bg-[#3654D1] text-white text-xs font-semibold shadow-[0_8px_24px_rgba(66,99,235,0.35)] transition-transform hover:scale-[1.02] cursor-pointer focus-ring"
-        >
-          <MessageCircle className="w-4 h-4" />
-          <span>Ask Dashboard</span>
-        </button>
+        <div className="fixed bottom-5 right-5 z-40">
+          <motion.span
+            aria-hidden="true"
+            animate={{ scale: [1, 1.22, 1], opacity: [0.45, 0, 0.45] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute inset-0 rounded-full bg-[#4263EB]"
+          />
+          <motion.button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Open Dashboard Assistant"
+            title="Ask Dashboard Assistant"
+            animate={{ y: [0, -4, 0] }}
+            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            whileHover={{ scale: 1.08, rotate: -3 }}
+            whileTap={{ scale: 0.94 }}
+            className="relative w-14 h-14 rounded-full bg-gradient-to-br from-[#4263EB] to-[#14B8A6] text-white shadow-[0_10px_28px_rgba(66,99,235,0.4)] flex items-center justify-center cursor-pointer focus-ring border-2 border-white"
+          >
+            <RobotHeadsetLogo className="w-9 h-9 text-white" animate />
+          </motion.button>
+        </div>
       )}
 
       {open && (
@@ -212,7 +398,7 @@ export function DashboardChatbot() {
           <div className="px-4 py-3 bg-[#101B35] text-white flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#4263EB] to-[#14B8A6] flex items-center justify-center shrink-0">
-                <Bot className="w-4 h-4 text-white" />
+                <RobotHeadsetLogo className="w-6 h-6 text-white" />
               </div>
               <div className="min-w-0">
                 <div className="font-display text-sm font-bold truncate">Dashboard Assistant</div>
@@ -225,12 +411,35 @@ export function DashboardChatbot() {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !autoSpeak;
+                  setAutoSpeak(next);
+                  if (!next) {
+                    stopSpeaking();
+                    setSpeakingId(null);
+                  }
+                }}
+                title={autoSpeak ? 'Mute reply voiceover' : 'Enable reply voiceover'}
+                aria-label={autoSpeak ? 'Mute reply voiceover' : 'Enable reply voiceover'}
+                aria-pressed={autoSpeak}
+                className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
+                  autoSpeak
+                    ? 'text-[#67D5E5] bg-white/10'
+                    : 'text-slate-400 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                {autoSpeak ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              </button>
               {messages.length > 0 && (
                 <button
                   type="button"
                   onClick={() => {
                     setMessages([]);
                     setErrorMsg(null);
+                    stopSpeaking();
+                    setSpeakingId(null);
                   }}
                   title="Clear conversation"
                   aria-label="Clear conversation"
@@ -283,7 +492,7 @@ export function DashboardChatbot() {
                 >
                   {m.role === 'model' && (
                     <div className="w-6 h-6 rounded-lg bg-[#4263EB]/10 text-[#4263EB] flex items-center justify-center shrink-0 mt-0.5">
-                      <Bot className="w-3.5 h-3.5" />
+                      <RobotHeadsetLogo className="w-4.5 h-4.5" />
                     </div>
                   )}
                   <div
@@ -293,7 +502,26 @@ export function DashboardChatbot() {
                         : 'bg-white border border-[#E7EAF2] text-[#101B35] rounded-bl-sm'
                     }`}
                   >
-                    {m.text}
+                    <div>{m.text}</div>
+                    {m.role === 'model' && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSpeakMessage(m.id, m.text)}
+                        className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-[#4263EB] hover:underline cursor-pointer"
+                      >
+                        {speakingId === m.id ? (
+                          <>
+                            <VolumeX className="w-3 h-3" />
+                            <span>Stop</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="w-3 h-3" />
+                            <span>Listen</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                   {m.role === 'user' && (
                     <div className="w-6 h-6 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -328,12 +556,28 @@ export function DashboardChatbot() {
             }}
             className="p-3 bg-white border-t border-[#E7EAF2] flex items-center gap-2 shrink-0"
           >
+            <button
+              type="button"
+              onClick={toggleVoiceInput}
+              disabled={loading}
+              aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+              title={listening ? 'Stop listening' : 'Ask by voice'}
+              className={`p-2 rounded-xl border transition-colors cursor-pointer disabled:opacity-40 ${
+                listening
+                  ? 'bg-red-600 text-white border-red-600 animate-pulse'
+                  : 'bg-[#F5F7FC] text-[#101B35] border-[#E7EAF2] hover:bg-slate-100'
+              }`}
+            >
+              {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            </button>
             <input
               ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about boroughs, aging, categories..."
+              placeholder={
+                listening ? 'Listening... speak your question' : 'Ask or tap mic to speak...'
+              }
               disabled={loading}
               className="flex-1 px-3 py-2 rounded-xl bg-[#F5F7FC] border border-[#E7EAF2] text-xs text-[#101B35] placeholder:text-slate-400 focus:outline-none focus:border-[#4263EB]"
             />
