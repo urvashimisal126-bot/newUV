@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowUpRight, CheckCircle2, HelpCircle, Info, Layers, Search } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, HelpCircle, Layers, Search } from 'lucide-react';
 import { useReview } from '../../context/ReviewContext';
 import { formatBoroughLabel } from '../../lib/analytics';
 import { GlobalFilterBar } from '../GlobalFilterBar';
@@ -127,8 +127,8 @@ export function ClassificationPage() {
 
       <GlobalFilterBar />
 
-      {/* Classification Summary & Method Info */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Classification Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-5 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)]">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Total Classified</span>
@@ -168,17 +168,6 @@ export function ClassificationPage() {
           <div className="mt-1 text-[11px] text-slate-500">
             Preserved transparently without guessing
           </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-[#101B35] text-white shadow-[0_4px_14px_rgba(16,27,53,0.12)] space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#67D5E5]">
-            <Info className="w-3.5 h-3.5 shrink-0" />
-            <span>Classification Method</span>
-          </div>
-          <p className="text-[11px] text-slate-200 leading-relaxed">
-            Rules match <span className="font-mono">Problem / Complaint Type</span> first, then fall back to{' '}
-            <span className="font-mono">Descriptor</span> keywords. Original labels are always preserved.
-          </p>
         </div>
       </div>
 

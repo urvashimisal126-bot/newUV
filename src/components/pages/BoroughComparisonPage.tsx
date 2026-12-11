@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowUpRight, Info, MapPin, Scale } from 'lucide-react';
+import { ArrowUpRight, MapPin, Scale } from 'lucide-react';
 import { useReview } from '../../context/ReviewContext';
 import { formatBoroughLabel, generateBoroughComparisonNarrative } from '../../lib/analytics';
 import { GlobalFilterBar } from '../GlobalFilterBar';
@@ -80,54 +80,25 @@ export function BoroughComparisonPage() {
 
       <GlobalFilterBar />
 
-      {/* Why Fair Comparison Matters + Automated Narrative */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-5 p-6 rounded-2xl bg-[#101B35] text-white shadow-[0_4px_16px_rgba(16,27,53,0.12)] space-y-3">
-          <div className="flex items-center gap-2">
-            <Info className="w-4 h-4 text-[#67D5E5] shrink-0" />
-            <h2 className="font-display text-sm font-bold text-white">
-              {isHi ? 'Sahi Tulna Kyun Zaroori Hai' : 'Why Fair Comparison Matters'}
+      {/* Sample-Scoped Comparison Summary */}
+      <section className="p-6 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-[#101B35]">
+            <Scale className="w-4 h-4 text-[#14B8A6] shrink-0" />
+            <h2 className="font-display text-sm font-bold">
+              {isHi ? 'Sample ke Hisab se Tulna Summary' : 'Sample-Scoped Comparison Summary'}
             </h2>
           </div>
-          <p className="text-xs text-slate-200 leading-relaxed">
-            {isHi
-              ? 'Zyada complaints aane ka matlab hamesha zyada gambhir samasya nahi hota. Bade boroughs mein naturally zyada 311 requests aati hain, jabki kam total requests wale kisi doosre borough mein unresolved ya purane pending tickets ka percentage kaafi zyada ho sakta hai.'
-              : 'Higher complaint volume does not automatically mean higher urgency or more actual problems. Larger boroughs naturally generate more 311 requests, while another borough with fewer total reports can carry a much higher proportion of unresolved cases or older stalled tickets.'}
-          </p>
-          <p className="text-[11px] text-[#67D5E5] leading-relaxed pt-1 border-t border-white/10">
-            {isHi ? (
-              <>
-                Yeh view raw counts ko percentage indicators (<span className="font-mono">Share %</span> aur{' '}
-                <span className="font-mono">Open % of Known Status</span>) ke saath dikhata hai—bina kisi unverified population estimate ke.
-              </>
-            ) : (
-              <>
-                This view pairs raw counts with percentage indicators (<span className="font-mono">Share %</span> and{' '}
-                <span className="font-mono">Open % of Known Status</span>) within the current sample—without assuming unverified population denominators.
-              </>
-            )}
-          </p>
-        </section>
-
-        <section className="lg:col-span-7 p-6 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3 flex flex-col justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-[#101B35]">
-              <Scale className="w-4 h-4 text-[#14B8A6] shrink-0" />
-              <h2 className="font-display text-sm font-bold">
-                {isHi ? 'Sample ke Hisab se Tulna Summary' : 'Sample-Scoped Comparison Summary'}
-              </h2>
-            </div>
-            <p className="text-sm text-slate-700 leading-relaxed">{narrative}</p>
-          </div>
-          <div className="pt-3 border-t border-[#E7EAF2] flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
-            <span>
-              {isHi ? 'Share % = Borough / Kul Valid × 100' : 'Share % = Borough / Total Valid × 100'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>Open % = Open / (Open + Closed) × 100</span>
-          </div>
-        </section>
-      </div>
+          <p className="text-sm text-slate-700 leading-relaxed">{narrative}</p>
+        </div>
+        <div className="pt-3 border-t border-[#E7EAF2] flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+          <span>
+            {isHi ? 'Share % = Borough / Kul Valid × 100' : 'Share % = Borough / Total Valid × 100'}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>Open % = Open / (Open + Closed) × 100</span>
+        </div>
+      </section>
 
       {/* Attractive Borough Comparison Cards */}
       <section aria-label="Borough summary cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
