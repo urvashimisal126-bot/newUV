@@ -11,7 +11,9 @@ import {
   FileText,
   Layers,
   Menu,
+  Moon,
   Scale,
+  Sun,
   Table2,
   UploadCloud,
   Volume2,
@@ -23,49 +25,52 @@ import { formatBoroughLabel } from '../lib/analytics';
 import { isSpeechSynthesisSupported, speakText, stopSpeaking } from '../lib/speech';
 import type { PageId } from '../types/dataset';
 
-interface NavGroup {
+const NAV_GROUPS: Array<{
   label: string;
-  items: { id: PageId; title: string; icon: React.ComponentType<{ className?: string }> }[];
-}
-
-const NAV_GROUPS: NavGroup[] = [
+  labelHi: string;
+  items: { id: PageId; title: string; titleHi: string; icon: React.ComponentType<{ className?: string }> }[];
+}> = [
   {
     label: 'OVERVIEW',
-    items: [{ id: 'dashboard', title: 'Dashboard', icon: BarChart3 }],
+    labelHi: 'MUKHYA JANKARI',
+    items: [{ id: 'dashboard', title: 'Dashboard', titleHi: 'Dashboard', icon: BarChart3 }],
   },
   {
     label: 'ANALYTICS',
+    labelHi: 'VISHLESHAN',
     items: [
-      { id: 'boroughs', title: 'Borough Comparison', icon: Scale },
-      { id: 'classification', title: 'Complaint Analysis', icon: Layers },
-      { id: 'aging', title: 'Aging Requests', icon: Clock },
+      { id: 'boroughs', title: 'Borough Comparison', titleHi: 'Borough Tulna', icon: Scale },
+      { id: 'classification', title: 'Complaint Analysis', titleHi: 'Complaint Analysis', icon: Layers },
+      { id: 'aging', title: 'Aging Requests', titleHi: 'Purani Requests', icon: Clock },
     ],
   },
   {
     label: 'OPERATIONS',
+    labelHi: 'KAARYAWAHI',
     items: [
-      { id: 'evidence', title: 'Evidence Explorer', icon: Table2 },
-      { id: 'priority', title: 'Priority Review', icon: CheckSquare },
-      { id: 'handoff', title: 'Shift Handoff', icon: FileText },
+      { id: 'evidence', title: 'Evidence Explorer', titleHi: 'Records Explorer', icon: Table2 },
+      { id: 'priority', title: 'Priority Review', titleHi: 'Priority Jaanch', icon: CheckSquare },
+      { id: 'handoff', title: 'Shift Handoff', titleHi: 'Shift Handoff', icon: FileText },
     ],
   },
   {
     label: 'DATA',
-    items: [{ id: 'upload', title: 'Upload Dataset', icon: UploadCloud }],
+    labelHi: 'DATA',
+    items: [{ id: 'upload', title: 'Upload Dataset', titleHi: 'Dataset Upload', icon: UploadCloud }],
   },
 ];
 
-const PAGE_TITLES: Record<PageId, { section: string; title: string }> = {
-  welcome: { section: 'Overview', title: 'Platform Scope & Guide' },
-  dashboard: { section: 'Overview', title: 'Dashboard' },
-  boroughs: { section: 'Analytics', title: 'Fair Borough Comparison' },
-  classification: { section: 'Analytics', title: 'Complaint Analysis' },
-  aging: { section: 'Analytics', title: 'Aging Requests' },
-  evidence: { section: 'Operations', title: 'Evidence Explorer' },
-  priority: { section: 'Operations', title: 'Priority Review' },
-  handoff: { section: 'Operations', title: 'Shift Handoff Report' },
-  upload: { section: 'Data', title: 'Upload Dataset' },
-  validation: { section: 'Data', title: 'Column Mapping & Validation' },
+const PAGE_TITLES: Record<PageId, { section: string; sectionHi: string; title: string; titleHi: string }> = {
+  welcome: { section: 'Overview', sectionHi: 'Overview', title: 'Platform Scope & Guide', titleHi: 'Platform Guide' },
+  dashboard: { section: 'Overview', sectionHi: 'Overview', title: 'Dashboard', titleHi: 'Dashboard' },
+  boroughs: { section: 'Analytics', sectionHi: 'Analytics', title: 'Fair Borough Comparison', titleHi: 'Borough Tulna' },
+  classification: { section: 'Analytics', sectionHi: 'Analytics', title: 'Complaint Analysis', titleHi: 'Complaint Analysis' },
+  aging: { section: 'Analytics', sectionHi: 'Analytics', title: 'Aging Requests', titleHi: 'Purani Requests' },
+  evidence: { section: 'Operations', sectionHi: 'Operations', title: 'Evidence Explorer', titleHi: 'Records Explorer' },
+  priority: { section: 'Operations', sectionHi: 'Operations', title: 'Priority Review', titleHi: 'Priority Jaanch' },
+  handoff: { section: 'Operations', sectionHi: 'Operations', title: 'Shift Handoff Report', titleHi: 'Shift Handoff Report' },
+  upload: { section: 'Data', sectionHi: 'Data', title: 'Upload Dataset', titleHi: 'Dataset Upload' },
+  validation: { section: 'Data', sectionHi: 'Data', title: 'Column Mapping & Validation', titleHi: 'Column Mapping & Jaanch' },
 };
 
 export function SidebarShell({ children }: { children: React.ReactNode }) {
@@ -80,6 +85,10 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
     agedRecords,
     recommendations,
     showToast,
+    voiceLanguage,
+    setVoiceLanguage,
+    theme,
+    toggleTheme,
   } = useReview();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -112,6 +121,78 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
       .sort((a, b) => (b.openPct ?? 0) - (a.openPct ?? 0))[0];
     const topCategory = categoryRows[0];
     const oldest = agedRecords[0];
+
+    if (voiceLanguage === 'hinglish') {
+      switch (activePage) {
+        case 'dashboard':
+          return `Aap abhi Dashboard par hain. Kul ${records.length.toLocaleString()} mein se ${filteredRecords.length.toLocaleString()} service requests dikh rahi hain. Ismein ${openCount.toLocaleString()} open aur ${closedCount.toLocaleString()} closed hain, aur open rate ${openPct} hai. ${
+            topBorough
+              ? `Sabse zyada requests ${formatBoroughLabel(topBorough.borough)} mein hain, kul ${topBorough.totalRequests.toLocaleString()}. `
+              : ''
+          }${
+            highestOpenBorough
+              ? `Sabse zyada open rate ${formatBoroughLabel(highestOpenBorough.borough)} mein hai, ${highestOpenBorough.openPct?.toFixed(1)} percent. `
+              : ''
+          }${topCategory ? `Top category ${topCategory.category} hai jismein ${topCategory.total.toLocaleString()} requests hain. ` : ''}${
+            oldest
+              ? `Sabse purani open request number ${oldest.record.uniqueId} hai ${formatBoroughLabel(oldest.record.borough)} mein, jo ${oldest.ageDays.toFixed(1)} din se pending hai.`
+              : ''
+          }`;
+
+        case 'boroughs': {
+          const summary = boroughRows
+            .slice(0, 5)
+            .map(
+              (b) =>
+                `${formatBoroughLabel(b.borough)} mein ${b.totalRequests.toLocaleString()} requests hain aur ${
+                  b.openPct !== null ? `${b.openPct.toFixed(1)} percent open hain` : 'open rate unknown hai'
+                }`
+            )
+            .join('. ');
+          return `Fair Borough Comparison. ${summary}.`;
+        }
+
+        case 'classification': {
+          const cats = categoryRows
+            .slice(0, 4)
+            .map((c) => `${c.category} mein ${c.total.toLocaleString()} requests aur ${c.openCount.toLocaleString()} open hain`)
+            .join('. ');
+          return `Complaint Analysis mein kul ${filteredRecords.length.toLocaleString()} requests hain. Top categories: ${cats}.`;
+        }
+
+        case 'aging':
+          return `Aging Requests. Abhi ${agedRecords.length.toLocaleString()} open requests hain valid timestamps ke saath. ${
+            oldest
+              ? `Sabse purani open request number ${oldest.record.uniqueId} hai ${formatBoroughLabel(oldest.record.borough)} mein, jo ${oldest.ageDays.toFixed(1)} din se open hai.`
+              : ''
+          }`;
+
+        case 'evidence':
+          return `Evidence Explorer. Yahan ${filteredRecords.length.toLocaleString()} filtered service requests dikh rahi hain inspect aur CSV export ke liye.`;
+
+        case 'priority': {
+          const recSummary = recommendations
+            .slice(0, 3)
+            .map((r) => `${r.title}, jismein ${r.supportingCount.toLocaleString()} records hain`)
+            .join('. ');
+          return `Priority Review. Kul ${recommendations.length} review rules trigger hui hain. ${recSummary}.`;
+        }
+
+        case 'handoff':
+          return `Shift Handoff Report. Is view mein ${filteredRecords.length.toLocaleString()} records hain, open rate ${openPct} hai, aur ${recommendations.length} flagged items hain. ${
+            highestOpenBorough
+              ? `${formatBoroughLabel(highestOpenBorough.borough)} ka open rate sabse zyada hai, ${highestOpenBorough.openPct?.toFixed(1)} percent. `
+              : ''
+          }${
+            oldest
+              ? `Sabse purani pending request number ${oldest.record.uniqueId} hai ${formatBoroughLabel(oldest.record.borough)} mein, ${oldest.ageDays.toFixed(1)} din se.`
+              : ''
+          }`;
+
+        default:
+          return `Aap ${title} par hain. Kul ${records.length.toLocaleString()} mein se ${filteredRecords.length.toLocaleString()} records view mein hain.`;
+      }
+    }
 
     switch (activePage) {
       case 'dashboard':
@@ -182,7 +263,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
       default:
         return `${title}. ${filteredRecords.length.toLocaleString()} records in view out of ${records.length.toLocaleString()} total.`;
     }
-  }, [activePage, agedRecords, boroughRows, categoryRows, filteredRecords, recommendations, records.length, report]);
+  }, [activePage, agedRecords, boroughRows, categoryRows, filteredRecords, recommendations, records.length, report, voiceLanguage]);
 
   const handleToggleVoiceover = () => {
     if (!isSpeechSynthesisSupported()) {
@@ -196,6 +277,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
     }
     const script = buildPageVoiceover();
     speakText(script, {
+      language: voiceLanguage,
       onStart: () => setSpeaking(true),
       onEnd: () => setSpeaking(false),
       onError: () => setSpeaking(false),
@@ -219,17 +301,18 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
         <div key={group.label} className="space-y-1">
           {!isCollapsed && (
             <div className="px-3 pb-1 text-[10px] font-semibold tracking-wider text-slate-400/90">
-              {group.label}
+              {voiceLanguage === 'hinglish' ? group.labelHi : group.label}
             </div>
           )}
           {group.items.map((item) => {
             const Icon = item.icon;
             const active = isNavActive(item.id);
+            const itemTitle = voiceLanguage === 'hinglish' ? item.titleHi : item.title;
             return (
               <button
                 key={item.id}
                 type="button"
-                title={isCollapsed ? item.title : undefined}
+                title={isCollapsed ? itemTitle : undefined}
                 onClick={() => {
                   setActivePage(item.id);
                   onNavigate?.();
@@ -245,7 +328,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
                   className={`w-4 h-4 shrink-0 transition-transform duration-150 ${active ? 'text-white' : 'text-slate-400 group-hover:text-[#67D5E5]'
                     }`}
                 />
-                {!isCollapsed && <span className="truncate">{item.title}</span>}
+                {!isCollapsed && <span className="truncate">{itemTitle}</span>}
               </button>
             );
           })}
@@ -257,7 +340,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
   const pageMeta = PAGE_TITLES[activePage];
 
   return (
-    <div className="min-h-screen flex bg-[#F5F7FC] text-[#101B35]">
+    <div className="min-h-screen flex bg-[#F5F7FC] dark:bg-[#0b1326] text-[#101B35] dark:text-slate-100">
       {/* Desktop Dark Navy Sidebar */}
       <aside
         className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 bg-[#101B35] text-white border-r border-white/10 z-30 transition-[width] duration-200 ${collapsed ? 'lg:w-[76px]' : 'lg:w-64'
@@ -362,7 +445,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
         className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-200 ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'
           }`}
       >
-        <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-sm border-b border-[#E7EAF2] px-4 md:px-7 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-16 bg-white/95 dark:bg-[#101B35]/95 backdrop-blur-sm border-b border-[#E7EAF2] dark:border-white/10 px-4 md:px-7 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -374,11 +457,11 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
             </button>
             <div className="min-w-0 flex items-center gap-2 text-xs md:text-sm">
               <span className="hidden sm:inline text-slate-400 font-medium">
-                {pageMeta.section}
+                {voiceLanguage === 'hinglish' ? pageMeta.sectionHi : pageMeta.section}
               </span>
               <span className="hidden sm:inline text-slate-300">/</span>
               <span className="font-display font-semibold text-[#101B35] truncate">
-                {pageMeta.title}
+                {voiceLanguage === 'hinglish' ? pageMeta.titleHi : pageMeta.title}
               </span>
             </div>
           </div>
@@ -454,6 +537,49 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
 
+            <div className="inline-flex p-0.5 rounded-xl bg-[#F5F7FC] border border-[#E7EAF2] shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  stopSpeaking();
+                  setSpeaking(false);
+                  setVoiceLanguage('en');
+                }}
+                className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                  voiceLanguage === 'en'
+                    ? 'bg-white text-[#101B35] shadow-xs'
+                    : 'text-slate-500 hover:text-[#101B35]'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stopSpeaking();
+                  setSpeaking(false);
+                  setVoiceLanguage('hinglish');
+                }}
+                className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                  voiceLanguage === 'hinglish'
+                    ? 'bg-white text-[#101B35] shadow-xs'
+                    : 'text-slate-500 hover:text-[#101B35]'
+                }`}
+              >
+                Hinglish
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to Day mode' : 'Switch to Night mode'}
+              title={theme === 'dark' ? 'Switch to Day mode' : 'Switch to Night mode'}
+              className="p-2 rounded-xl border border-[#E7EAF2] dark:border-white/15 bg-white dark:bg-white/10 hover:bg-slate-50 dark:hover:bg-white/15 text-[#101B35] dark:text-amber-300 transition-colors cursor-pointer focus-ring shrink-0"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-[#4263EB]" />}
+            </button>
+
             <button
               type="button"
               onClick={handleToggleVoiceover}
@@ -470,7 +596,15 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
               ) : (
                 <Volume2 className="w-3.5 h-3.5 text-[#4263EB]" />
               )}
-              <span className="hidden sm:inline">{speaking ? 'Stop Audio' : 'Listen'}</span>
+              <span className="hidden sm:inline">
+                {speaking
+                  ? voiceLanguage === 'hinglish'
+                    ? 'Roko'
+                    : 'Stop Audio'
+                  : voiceLanguage === 'hinglish'
+                    ? 'Sunao'
+                    : 'Listen'}
+              </span>
             </button>
 
             <button
@@ -478,7 +612,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
               onClick={() => setActivePage('upload')}
               className="px-3.5 py-2 text-xs font-semibold text-[#101B35] bg-white border border-[#E7EAF2] hover:bg-slate-50 rounded-xl whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-ring"
             >
-              Upload New Dataset
+              {voiceLanguage === 'hinglish' ? 'Naya Dataset Upload' : 'Upload New Dataset'}
             </button>
 
             <button

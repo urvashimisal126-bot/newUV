@@ -22,11 +22,13 @@ export function BoroughComparisonPage() {
     categoryRows,
     inspectRecordsWithFilter,
     setActivePage,
+    voiceLanguage,
   } = useReview();
+  const isHi = voiceLanguage === 'hinglish';
 
   const narrative = useMemo(
-    () => generateBoroughComparisonNarrative(boroughRows, filteredRecords.length),
-    [boroughRows, filteredRecords.length]
+    () => generateBoroughComparisonNarrative(boroughRows, filteredRecords.length, voiceLanguage),
+    [boroughRows, filteredRecords.length, voiceLanguage]
   );
 
   if (report && !report.featureAvailability.boroughComparison) {
@@ -67,10 +69,12 @@ export function BoroughComparisonPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold text-[#101B35] tracking-tight">
-          Fair Borough Comparison
+          {isHi ? 'Borough Tulna (Fair Comparison)' : 'Fair Borough Comparison'}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Evaluate borough workloads fairly by pairing raw volume with sample share, open-request percentage, and oldest unresolved age.
+          {isHi
+            ? 'Sirf total count ke bajaye sample share, open percentage, aur sabse purani pending request ke saath boroughs ki sahi tulna karein.'
+            : 'Evaluate borough workloads fairly by pairing raw volume with sample share, open-request percentage, and oldest unresolved age.'}
         </p>
       </div>
 
@@ -82,17 +86,26 @@ export function BoroughComparisonPage() {
           <div className="flex items-center gap-2">
             <Info className="w-4 h-4 text-[#67D5E5] shrink-0" />
             <h2 className="font-display text-sm font-bold text-white">
-              Why Fair Comparison Matters
+              {isHi ? 'Sahi Tulna Kyun Zaroori Hai' : 'Why Fair Comparison Matters'}
             </h2>
           </div>
           <p className="text-xs text-slate-200 leading-relaxed">
-            Higher complaint volume does not automatically mean higher urgency or more actual problems.
-            Larger boroughs naturally generate more 311 requests, while another borough with fewer total
-            reports can carry a much higher proportion of unresolved cases or older stalled tickets.
+            {isHi
+              ? 'Zyada complaints aane ka matlab hamesha zyada gambhir samasya nahi hota. Bade boroughs mein naturally zyada 311 requests aati hain, jabki kam total requests wale kisi doosre borough mein unresolved ya purane pending tickets ka percentage kaafi zyada ho sakta hai.'
+              : 'Higher complaint volume does not automatically mean higher urgency or more actual problems. Larger boroughs naturally generate more 311 requests, while another borough with fewer total reports can carry a much higher proportion of unresolved cases or older stalled tickets.'}
           </p>
           <p className="text-[11px] text-[#67D5E5] leading-relaxed pt-1 border-t border-white/10">
-            This view pairs raw counts with percentage indicators (<span className="font-mono">Share %</span> and{' '}
-            <span className="font-mono">Open % of Known Status</span>) within the current sample—without assuming unverified population denominators.
+            {isHi ? (
+              <>
+                Yeh view raw counts ko percentage indicators (<span className="font-mono">Share %</span> aur{' '}
+                <span className="font-mono">Open % of Known Status</span>) ke saath dikhata hai—bina kisi unverified population estimate ke.
+              </>
+            ) : (
+              <>
+                This view pairs raw counts with percentage indicators (<span className="font-mono">Share %</span> and{' '}
+                <span className="font-mono">Open % of Known Status</span>) within the current sample—without assuming unverified population denominators.
+              </>
+            )}
           </p>
         </section>
 
@@ -101,13 +114,15 @@ export function BoroughComparisonPage() {
             <div className="flex items-center gap-2 text-[#101B35]">
               <Scale className="w-4 h-4 text-[#14B8A6] shrink-0" />
               <h2 className="font-display text-sm font-bold">
-                Sample-Scoped Comparison Summary
+                {isHi ? 'Sample ke Hisab se Tulna Summary' : 'Sample-Scoped Comparison Summary'}
               </h2>
             </div>
             <p className="text-sm text-slate-700 leading-relaxed">{narrative}</p>
           </div>
           <div className="pt-3 border-t border-[#E7EAF2] flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
-            <span>Share % = Borough / Total Valid × 100</span>
+            <span>
+              {isHi ? 'Share % = Borough / Kul Valid × 100' : 'Share % = Borough / Total Valid × 100'}
+            </span>
             <span aria-hidden="true">·</span>
             <span>Open % = Open / (Open + Closed) × 100</span>
           </div>

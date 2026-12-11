@@ -12,7 +12,9 @@ export function GlobalFilterBar({ showSearch = false }: { showSearch?: boolean }
     filterOptions,
     filteredRecords,
     records,
+    voiceLanguage,
   } = useReview();
+  const isHi = voiceLanguage === 'hinglish';
 
   return (
     <section
@@ -22,7 +24,7 @@ export function GlobalFilterBar({ showSearch = false }: { showSearch?: boolean }
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#101B35] pr-1">
           <Filter className="w-3.5 h-3.5 text-[#4263EB]" />
-          <span>Filters</span>
+          <span>{isHi ? 'Filter' : 'Filters'}</span>
         </div>
 
         <select
@@ -31,7 +33,7 @@ export function GlobalFilterBar({ showSearch = false }: { showSearch?: boolean }
           onChange={(e) => setFilterPatch({ borough: e.target.value })}
           className="h-9 px-3 text-xs rounded-xl border border-[#E7EAF2] bg-[#F5F7FC] text-[#101B35] focus-ring cursor-pointer transition-colors hover:border-slate-300"
         >
-          <option value="ALL">All Boroughs</option>
+          <option value="ALL">{isHi ? 'Sabhi Boroughs' : 'All Boroughs'}</option>
           {filterOptions.boroughs.map((b) => (
             <option key={b} value={b}>
               {formatBoroughLabel(b)}
@@ -45,7 +47,7 @@ export function GlobalFilterBar({ showSearch = false }: { showSearch?: boolean }
           onChange={(e) => setFilterPatch({ category: e.target.value })}
           className="h-9 max-w-[220px] px-3 text-xs rounded-xl border border-[#E7EAF2] bg-[#F5F7FC] text-[#101B35] focus-ring cursor-pointer transition-colors hover:border-slate-300"
         >
-          <option value="ALL">All Categories</option>
+          <option value="ALL">{isHi ? 'Sabhi Categories' : 'All Categories'}</option>
           {filterOptions.categories.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -59,15 +61,15 @@ export function GlobalFilterBar({ showSearch = false }: { showSearch?: boolean }
           onChange={(e) => setFilterPatch({ statusGroup: e.target.value })}
           className="h-9 px-3 text-xs rounded-xl border border-[#E7EAF2] bg-[#F5F7FC] text-[#101B35] focus-ring cursor-pointer transition-colors hover:border-slate-300"
         >
-          <option value="ALL">All Statuses</option>
-          <option value="open">Open / Pending</option>
-          <option value="closed">Closed</option>
-          <option value="unknown">Unknown Status</option>
+          <option value="ALL">{isHi ? 'Sabhi Status' : 'All Statuses'}</option>
+          <option value="open">{isHi ? 'Open / Baki' : 'Open / Pending'}</option>
+          <option value="closed">{isHi ? 'Closed / Band' : 'Closed'}</option>
+          <option value="unknown">{isHi ? 'Unknown Status' : 'Unknown Status'}</option>
         </select>
 
         <div className="inline-flex items-center gap-1.5">
           <label className="text-[11px] font-medium text-slate-500" htmlFor="filter-date-from">
-            From
+            {isHi ? 'Se' : 'From'}
           </label>
           <input
             id="filter-date-from"
@@ -79,7 +81,7 @@ export function GlobalFilterBar({ showSearch = false }: { showSearch?: boolean }
             className="h-9 px-2.5 text-xs font-mono rounded-xl border border-[#E7EAF2] bg-[#F5F7FC] text-[#101B35] focus-ring"
           />
           <label className="text-[11px] font-medium text-slate-500" htmlFor="filter-date-to">
-            To
+            {isHi ? 'Tak' : 'To'}
           </label>
           <input
             id="filter-date-to"

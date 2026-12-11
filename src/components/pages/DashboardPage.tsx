@@ -60,7 +60,9 @@ export function DashboardPage() {
     recommendations,
     setActivePage,
     inspectRecordsWithFilter,
+    voiceLanguage,
   } = useReview();
+  const isHi = voiceLanguage === 'hinglish';
 
   const [agingOrDatesTab, setAgingOrDatesTab] = useState<'aging' | 'dates'>('aging');
   const [notifOpen, setNotifOpen] = useState(false);
@@ -178,29 +180,21 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Attractive Dashboard Header */}
+      {/* Clean Dashboard Header */}
       <section className="p-6 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_4px_rgba(16,27,53,0.04)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
-          <h1 className="font-display text-2xl md:text-[26px] font-bold text-[#101B35] tracking-tight">
-            Good Morning, Analyst 👋
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-[#101B35] tracking-tight">
+            {isHi ? 'Namaste, Analyst' : 'Good Morning, Analyst'}
           </h1>
-          <p className="text-sm text-slate-600">
-            Here&apos;s your city service request intelligence overview.
-          </p>
           {report && (
-            <div className="pt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-              <span className="font-mono font-medium text-[#101B35] truncate max-w-[260px]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
+              <span className="font-mono font-semibold text-[#101B35] truncate max-w-[260px]">
                 {report.fileName}
               </span>
               <span aria-hidden="true">·</span>
-              <span>
-                Processed{' '}
-                {lastProcessedTs ? formatSnapshotDateTime(lastProcessedTs) : 'Just now'}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Active ({report.distinctDays.length} sampled date{report.distinctDays.length === 1 ? '' : 's'})
+              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+                <CheckCircle2 className="w-4 h-4" />
+                {report.distinctDays.length} date{report.distinctDays.length === 1 ? '' : 's'}
               </span>
             </div>
           )}
@@ -262,7 +256,7 @@ export function DashboardPage() {
             className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#4263EB] hover:bg-[#3654D1] rounded-xl transition-colors cursor-pointer focus-ring shadow-[0_4px_12px_rgba(66,99,235,0.25)]"
           >
             <UploadCloud className="w-4 h-4" />
-            <span>Upload New Dataset</span>
+            <span>{isHi ? 'Naya Dataset Upload' : 'Upload New Dataset'}</span>
           </button>
         </div>
       </section>
@@ -276,81 +270,90 @@ export function DashboardPage() {
       >
         <div className="p-5 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] hover:shadow-[0_6px_18px_rgba(16,27,53,0.07)] hover:-translate-y-0.5 transition-all duration-150">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Total Requests</span>
+            <span className="text-sm font-semibold text-slate-600">
+              {isHi ? 'Kul Requests' : 'Total Requests'}
+            </span>
             <span className="w-8 h-8 rounded-xl bg-indigo-50 text-[#4263EB] flex items-center justify-center">
               <Layers className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-display text-3xl font-bold text-[#101B35]">
+          <div className="mt-2 font-display text-3xl sm:text-4xl font-bold text-[#101B35]">
             <AnimatedNumber value={filteredRecords.length} />
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-500">
-            {report ? `${report.distinctDays.length} sampled dates` : 'Sampled records'}
+          <div className="mt-1.5 text-xs text-slate-500">
+            {report ? `${report.distinctDays.length} dates` : 'All records'}
           </div>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] hover:shadow-[0_6px_18px_rgba(16,27,53,0.07)] hover:-translate-y-0.5 transition-all duration-150">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Open Requests</span>
+            <span className="text-sm font-semibold text-slate-600">
+              {isHi ? 'Open (Baki) Requests' : 'Open Requests'}
+            </span>
             <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <AlertCircle className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-display text-3xl font-bold text-amber-700">
+          <div className="mt-2 font-display text-3xl sm:text-4xl font-bold text-amber-700">
             <AnimatedNumber value={openCount} />
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-500 tabular-nums">
-            {openKnownPct !== null ? `${openKnownPct.toFixed(1)}% of known` : 'N/A'}
-            {unknownCount > 0 ? ` · ${unknownCount.toLocaleString()} unknown` : ''}
+          <div className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            {openKnownPct !== null ? `${openKnownPct.toFixed(1)}% open` : 'N/A'}
           </div>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] hover:shadow-[0_6px_18px_rgba(16,27,53,0.07)] hover:-translate-y-0.5 transition-all duration-150">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Closed Requests</span>
+            <span className="text-sm font-semibold text-slate-600">
+              {isHi ? 'Closed (Band) Requests' : 'Closed Requests'}
+            </span>
             <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-display text-3xl font-bold text-emerald-700">
+          <div className="mt-2 font-display text-3xl sm:text-4xl font-bold text-emerald-700">
             <AnimatedNumber value={closedCount} />
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-500 tabular-nums">
-            {closedKnownPct !== null ? `${closedKnownPct.toFixed(1)}% of known` : 'N/A'}
+          <div className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            {closedKnownPct !== null ? `${closedKnownPct.toFixed(1)}% closed` : 'N/A'}
           </div>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] hover:shadow-[0_6px_18px_rgba(16,27,53,0.07)] hover:-translate-y-0.5 transition-all duration-150">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Boroughs Covered</span>
+            <span className="text-sm font-semibold text-slate-600">
+              {isHi ? 'Boroughs Shamil' : 'Boroughs Covered'}
+            </span>
             <span className="w-8 h-8 rounded-xl bg-teal-50 text-[#14B8A6] flex items-center justify-center">
               <MapPin className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-display text-3xl font-bold text-[#101B35]">
+          <div className="mt-2 font-display text-3xl sm:text-4xl font-bold text-[#101B35]">
             {report?.featureAvailability.boroughComparison ? (
               <AnimatedNumber value={namedBoroughCount} />
             ) : (
               'N/A'
             )}
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-500">
+          <div className="mt-1.5 text-xs text-slate-500">
             {!report?.featureAvailability.boroughComparison
-              ? 'Borough column unmapped'
+              ? 'Unmapped'
               : filteredMissingBoroughCount > 0
-              ? `${filteredMissingBoroughCount.toLocaleString()} missing/unspec.`
+              ? `${filteredMissingBoroughCount.toLocaleString()} unspecified`
               : 'All named'}
           </div>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] hover:shadow-[0_6px_18px_rgba(16,27,53,0.07)] hover:-translate-y-0.5 transition-all duration-150">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Oldest Open Request</span>
+            <span className="text-sm font-semibold text-slate-600">
+              {isHi ? 'Sabse Purani Open' : 'Oldest Open'}
+            </span>
             <span className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-display text-3xl font-bold text-[#101B35]">
+          <div className="mt-2 font-display text-3xl sm:text-4xl font-bold text-[#101B35]">
             {oldest ? <AnimatedNumber value={oldest.ageDays} decimals={1} suffix="d" /> : 'N/A'}
           </div>
           {oldest ? (
@@ -362,13 +365,13 @@ export function DashboardPage() {
                   oldest.record.uniqueId
                 )
               }
-              className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] font-mono font-semibold text-[#4263EB] hover:underline cursor-pointer"
+              className="mt-1.5 inline-flex items-center gap-0.5 text-xs font-mono font-semibold text-[#4263EB] hover:underline cursor-pointer"
             >
-              <span>Trace #{oldest.record.uniqueId}</span>
-              <ArrowUpRight className="w-3 h-3" />
+              <span>#{oldest.record.uniqueId}</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           ) : (
-            <div className="mt-1.5 text-[11px] text-slate-500">No calculable open case</div>
+            <div className="mt-1.5 text-xs text-slate-500">None</div>
           )}
         </div>
       </section>
@@ -377,20 +380,15 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-7 p-6 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-sm font-bold text-[#101B35]">
-                A. Borough Request Distribution
-              </h2>
-              <p className="text-xs text-slate-500">
-                Sampled volume across boroughs (click any bar to trace records)
-              </p>
-            </div>
+            <h2 className="font-display text-base font-bold text-[#101B35]">
+              {isHi ? 'Borough ke Hisab se Requests' : 'Borough Distribution'}
+            </h2>
             <button
               type="button"
               onClick={() => setActivePage('boroughs')}
               className="text-xs font-semibold text-[#4263EB] hover:underline cursor-pointer shrink-0"
             >
-              Fair Comparison →
+              {isHi ? 'Tulna Karein →' : 'Compare →'}
             </button>
           </div>
           <div className="h-72">
@@ -443,14 +441,9 @@ export function DashboardPage() {
 
         <section className="lg:col-span-5 p-6 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-sm font-bold text-[#101B35]">
-                B. Open vs. Closed Requests
-              </h2>
-              <p className="text-xs text-slate-500">
-                Status breakdown (Unknown tracked separately)
-              </p>
-            </div>
+            <h2 className="font-display text-base font-bold text-[#101B35]">
+              {isHi ? 'Open vs. Closed (Band)' : 'Open vs. Closed'}
+            </h2>
           </div>
           <div className="h-72 relative">
             {statusDonutData.length === 0 ? (
@@ -507,20 +500,15 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-6 p-6 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-sm font-bold text-[#101B35]">
-                C. Complaint Category Analysis
-              </h2>
-              <p className="text-xs text-slate-500">
-                Top broad categories color-coded by service domain
-              </p>
-            </div>
+            <h2 className="font-display text-base font-bold text-[#101B35]">
+              {isHi ? 'Complaint Categories (Prakar)' : 'Complaint Categories'}
+            </h2>
             <button
               type="button"
               onClick={() => setActivePage('classification')}
               className="text-xs font-semibold text-[#4263EB] hover:underline cursor-pointer shrink-0"
             >
-              All Categories →
+              {isHi ? 'Sabhi Categories →' : 'All Categories →'}
             </button>
           </div>
           <div className="h-72">
@@ -572,14 +560,9 @@ export function DashboardPage() {
 
         <section className="lg:col-span-6 p-6 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-sm font-bold text-[#101B35]">
-                D. Borough Comparison (Total vs. Open)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Grouped comparison of total volume against unresolved open requests
-              </p>
-            </div>
+            <h2 className="font-display text-base font-bold text-[#101B35]">
+              {isHi ? 'Borough: Kul vs. Open' : 'Total vs. Open by Borough'}
+            </h2>
           </div>
           <div className="h-72">
             {boroughHorizontalData.length === 0 ? (
@@ -641,18 +624,15 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-7 p-6 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-sm font-bold text-[#101B35]">
-                {agingOrDatesTab === 'aging'
-                  ? 'E. Request Aging Analysis'
-                  : 'E. Sampled Dates Volume'}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {agingOrDatesTab === 'aging'
-                  ? `Open requests distributed by age bucket (${agedRecords.length.toLocaleString()} open)`
-                  : `Daily status composition across ${dailyData.length} sampled date(s)`}
-              </p>
-            </div>
+            <h2 className="font-display text-base font-bold text-[#101B35]">
+              {agingOrDatesTab === 'aging'
+                ? isHi
+                  ? 'Purani Requests (Aging)'
+                  : 'Request Aging'
+                : isHi
+                  ? 'Rozana Volume'
+                  : 'Daily Volume'}
+            </h2>
 
             <div className="flex items-center gap-2">
               <div className="inline-flex p-0.5 rounded-xl bg-[#F5F7FC] border border-[#E7EAF2]">
@@ -798,43 +778,37 @@ export function DashboardPage() {
 
         <section className="lg:col-span-5 p-6 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-sm font-bold text-[#101B35]">
-                Priority Review Highlights
-              </h2>
-              <p className="text-xs text-slate-500">
-                Deterministic human-review suggestions
-              </p>
-            </div>
+            <h2 className="font-display text-base font-bold text-[#101B35]">
+              {isHi ? 'Zaroori Priority Highlights' : 'Priority Highlights'}
+            </h2>
             <button
               type="button"
               onClick={() => setActivePage('priority')}
               className="text-xs font-semibold text-[#4263EB] hover:underline cursor-pointer shrink-0"
             >
-              View All Rules →
+              {isHi ? 'Sabhi Dekhein →' : 'View All →'}
             </button>
           </div>
 
           {recommendations.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500">
-              No priority review rules triggered in the current filtered view.
+            <div className="py-12 text-center text-sm text-slate-500">
+              No priority rules triggered.
             </div>
           ) : (
             <div className="divide-y divide-[#E7EAF2]">
               {recommendations.slice(0, 3).map((rec) => (
                 <div key={rec.id} className="py-3 first:pt-1 last:pb-0 space-y-1">
-                  <div className="text-[11px] font-mono font-medium text-[#14B8A6]">
+                  <div className="text-xs font-mono font-semibold text-[#14B8A6]">
                     {rec.ruleLabel}
                   </div>
-                  <div className="text-xs font-semibold text-[#101B35]">{rec.title}</div>
-                  <p className="text-xs text-slate-600 line-clamp-2">{rec.explanation}</p>
+                  <div className="text-sm font-semibold text-[#101B35]">{rec.title}</div>
                   <button
                     type="button"
                     onClick={() => inspectRecordsWithFilter(rec.filterPatch)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#4263EB] hover:underline cursor-pointer pt-0.5"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4263EB] hover:underline cursor-pointer pt-0.5"
                   >
-                    <span>Inspect {rec.supportingCount.toLocaleString()} supporting records</span>
-                    <ArrowUpRight className="w-3 h-3" />
+                    <span>Inspect {rec.supportingCount.toLocaleString()} records</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ))}

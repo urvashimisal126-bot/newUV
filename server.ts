@@ -36,6 +36,11 @@ async function startServer() {
     res.json({ ok: true, chatConfigured: Boolean(process.env.GEMINI_API_KEY) });
   });
 
+  // Always serve the local data/request.csv directly as the default extract
+  app.get('/data/request.csv', (_req: Request, res: Response) => {
+    res.sendFile(path.resolve(__dirname, 'data', 'request.csv'));
+  });
+
   app.post('/api/chat', async (req: Request, res: Response) => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -48,6 +53,7 @@ async function startServer() {
     const body = req.body as {
       messages?: unknown;
       dashboardContext?: unknown;
+      language?: unknown;
     };
 
     if (!Array.isArray(body?.messages) || body.messages.length === 0) {
@@ -77,6 +83,12 @@ async function startServer() {
 
     const dashboardContext =
       typeof body.dashboardContext === 'string' ? body.dashboardContext.slice(0, 16000) : '';
+    const language = body.language === 'hinglish' ? 'hinglish' : 'en';
+
+    const languageInstruction =
+      language === 'hinglish'
+        ? '5. The user may write or speak in Hindi (Devanagari or Roman) or Hinglish. Understand the Hindi intent completely, and reply in clear Hinglish (Hindi sense and phrasing written in Roman/English letters mixed with English dashboard terms like "open rate", "borough", "aging", "requests", and exact numbers/#UniqueKey IDs). Keep it concise and easy to read and listen to.'
+        : '5. Respond in clear, concise English.';
 
     const systemInstruction = `You are the UVLens NYC 311 Dashboard Assistant.
 Your job is to answer questions about the UVLens dashboard, its loaded NYC 311 dataset, boroughs, complaint categories, aging unresolved requests, priority review rules, anomalies, and shift handoff insights.
@@ -86,6 +98,7 @@ Rules:
 2. Never fabricate counts, IDs, or statistics that are not in the context. If a specific detail isn't in the current slice, say so clearly and suggest which page or filter in the dashboard shows it (Dashboard, Borough Comparison, Complaint Analysis, Aging Requests, Evidence Explorer, Priority Review, Shift Handoff, or Upload Dataset).
 3. Keep answers concise, structured, and easy to scan (short paragraphs or bullet points).
 4. If the user asks something completely unrelated to the dashboard or NYC 311 operations, politely let them know you are focused on answering questions about the UVLens dashboard and its data.
+${languageInstruction}
 
 Live Dashboard Context:
 ${dashboardContext}`;

@@ -2,6 +2,8 @@
  * Browser Web Speech API helpers (zero external APIs).
  */
 
+export type SpeechLanguage = 'en' | 'hinglish';
+
 export function isSpeechSynthesisSupported(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
 }
@@ -15,6 +17,7 @@ export function speakText(
   text: string,
   options?: {
     rate?: number;
+    language?: SpeechLanguage;
     onStart?: () => void;
     onEnd?: () => void;
     onError?: () => void;
@@ -34,9 +37,16 @@ export function speakText(
     .trim();
 
   const utterance = new SpeechSynthesisUtterance(cleanText);
-  utterance.lang = 'en-US';
+  const targetLang = options?.language === 'hinglish' ? 'en-IN' : 'en-US';
+  utterance.lang = targetLang;
   utterance.rate = options?.rate ?? 1.02;
   utterance.pitch = 1;
+
+  if (options?.language === 'hinglish') {
+    const voices = window.speechSynthesis.getVoices();
+    const indianVoice = voices.find((v) => v.lang.toLowerCase().startsWith('en-in'));
+    if (indianVoice) utterance.voice = indianVoice;
+  }
 
   utterance.onstart = () => options?.onStart?.();
   utterance.onend = () => options?.onEnd?.();

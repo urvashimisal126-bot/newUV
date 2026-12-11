@@ -199,3 +199,32 @@ html.dark .anomaly-narrative .narrative-badge.high {
 html.dark .anomaly-narrative .narrative-enrichment {
   color: #cbd5e1;
 }
+
+/* Global Night Mode surface & text adaptation for Civic UI cards */
+html.dark .bg-white {
+  background-color: #111c38 !important;
+}
+html.dark .bg-\[\#F5F7FC\] {
+  background-color: #0b1326 !important;
+}
+html.dark .border-\[\#E7EAF2\] {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.dark .text-\[\#101B35\] {
+  color: #f1f5f9 !important;
+}
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+html.dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+html.dark .divide-\[\#E7EAF2\] > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.dark .recharts-default-tooltip {
+  background-color: #101b35 !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #f8fafc !important;
+}

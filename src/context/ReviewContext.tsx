@@ -8,6 +8,7 @@ import {
 } from '../lib/analytics';
 import { buildMappingInspection } from '../lib/classifier';
 import { toDayKey } from '../lib/dates';
+import type { SpeechLanguage } from '../lib/speech';
 import {
   detectColumnMapping,
   exportRecordsToCsv,
@@ -82,6 +83,10 @@ interface ReviewContextValue {
   toastMessage: string | null;
   toastTone: 'info' | 'error';
   showToast: (msg: string, tone?: 'info' | 'error') => void;
+  voiceLanguage: SpeechLanguage;
+  setVoiceLanguage: (lang: SpeechLanguage) => void;
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
 }
 
 const ReviewContext = createContext<ReviewContextValue | null>(null);
@@ -116,7 +121,21 @@ export function ReviewProvider({ children }: { children: React.ReactNode }) {
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<'info' | 'error'>('info');
+  const [voiceLanguage, setVoiceLanguage] = useState<SpeechLanguage>('en');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'light';
+    return window.localStorage.getItem('uvlens_theme') === 'dark' ? 'dark' : 'light';
+  });
   const toastTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    window.localStorage.setItem('uvlens_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
 
   const showToast = useCallback((msg: string, tone: 'info' | 'error' = 'info') => {
     setToastMessage(msg);
@@ -152,13 +171,13 @@ export function ReviewProvider({ children }: { children: React.ReactNode }) {
       setUploadProgress(20);
       setUploadError(null);
       try {
-        const res = await fetch('/data/requests.csv');
-        if (!res.ok) throw new Error('Unable to fetch bundled 8,000-record sample CSV.');
+        const res = await fetch('/data/request.csv');
+        if (!res.ok) throw new Error('Unable to fetch bundled data/request.csv.');
         const text = await res.text();
         setUploadProgress(55);
         const raw = await parseCsvTextToRawTable(
           text,
-          'nyc_311_sampled_4dates_8000.csv',
+          'request.csv',
           text.length,
           'sample',
           (p) => setUploadProgress(Math.max(55, p))
@@ -168,7 +187,7 @@ export function ReviewProvider({ children }: { children: React.ReactNode }) {
         applyProcessedTable(raw, autoMap);
         setProcessingState('ready');
         setUploadProgress(100);
-        showToast('Loaded 8,000-record NYC 311 sampled extract');
+        showToast(`Loaded request.csv (${raw.rows.length.toLocaleString()} records)`);
         if (navigateTo) setActivePage(navigateTo);
         return true;
       } catch (err) {
@@ -386,6 +405,10 @@ export function ReviewProvider({ children }: { children: React.ReactNode }) {
     toastMessage,
     toastTone,
     showToast,
+    voiceLanguage,
+    setVoiceLanguage,
+    theme,
+    toggleTheme,
   };
 
   return <ReviewContext.Provider value={value}>{children}</ReviewContext.Provider>;

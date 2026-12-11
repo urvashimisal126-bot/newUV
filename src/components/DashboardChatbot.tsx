@@ -99,11 +99,18 @@ interface ChatEntry {
   text: string;
 }
 
-const STARTER_PROMPTS = [
+const STARTER_PROMPTS_EN = [
   'Which borough has the highest open rate?',
   'What are the oldest unresolved requests?',
   'Summarize the current dashboard view',
   'Which complaint categories have the most open cases?',
+];
+
+const STARTER_PROMPTS_HINGLISH = [
+  'Kis borough ka open rate sabse zyada hai?',
+  'Sabse purani unresolved requests kaunsi hain?',
+  'Current dashboard view ka summary batao',
+  'Kis category mein sabse zyada open cases hain?',
 ];
 
 export function DashboardChatbot() {
@@ -117,6 +124,8 @@ export function DashboardChatbot() {
     agedRecords,
     recommendations,
     filters,
+    voiceLanguage,
+    setVoiceLanguage,
   } = useReview();
 
   const [open, setOpen] = useState(false);
@@ -267,6 +276,7 @@ export function DashboardChatbot() {
         body: JSON.stringify({
           messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
           dashboardContext,
+          language: voiceLanguage,
         }),
       });
 
@@ -288,6 +298,7 @@ export function DashboardChatbot() {
 
       if (autoSpeak && isSpeechSynthesisSupported()) {
         speakText(data.reply!, {
+          language: voiceLanguage,
           onStart: () => setSpeakingId(replyId),
           onEnd: () => setSpeakingId(null),
           onError: () => setSpeakingId(null),
@@ -318,7 +329,7 @@ export function DashboardChatbot() {
     setSpeakingId(null);
 
     const recognition = new RecognitionCtor();
-    recognition.lang = 'en-US';
+    recognition.lang = voiceLanguage === 'hinglish' ? 'hi-IN' : 'en-US';
     recognition.interimResults = false;
     recognition.continuous = false;
     recognition.maxAlternatives = 1;
@@ -356,6 +367,7 @@ export function DashboardChatbot() {
       return;
     }
     speakText(text, {
+      language: voiceLanguage,
       onStart: () => setSpeakingId(id),
       onEnd: () => setSpeakingId(null),
       onError: () => setSpeakingId(null),
@@ -411,6 +423,28 @@ export function DashboardChatbot() {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              <div className="inline-flex p-0.5 rounded-lg bg-white/10 mr-1">
+                <button
+                  type="button"
+                  onClick={() => setVoiceLanguage('en')}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold cursor-pointer transition-colors ${
+                    voiceLanguage === 'en' ? 'bg-white text-[#101B35]' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVoiceLanguage('hinglish')}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold cursor-pointer transition-colors ${
+                    voiceLanguage === 'hinglish'
+                      ? 'bg-white text-[#101B35]'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  Hinglish
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -465,23 +499,26 @@ export function DashboardChatbot() {
             {messages.length === 0 ? (
               <div className="space-y-3">
                 <div className="p-3.5 rounded-xl bg-white border border-[#E7EAF2] text-xs text-slate-600 leading-relaxed">
-                  Ask me anything about your loaded NYC 311 dataset—borough backlog rates, oldest
-                  unresolved requests, category trends, priority rules, or dashboard metrics.
+                  {voiceLanguage === 'hinglish'
+                    ? 'Apne loaded NYC 311 dataset ke baare mein kuch bhi poochiye—borough backlog, sabse purani requests, category trends, ya dashboard metrics.'
+                    : 'Ask me anything about your loaded NYC 311 dataset—borough backlog rates, oldest unresolved requests, category trends, priority rules, or dashboard metrics.'}
                 </div>
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-semibold text-slate-500 px-1">
-                    Suggested questions
+                    {voiceLanguage === 'hinglish' ? 'Suggested sawal' : 'Suggested questions'}
                   </div>
-                  {STARTER_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => void sendMessage(prompt)}
-                      className="w-full text-left px-3 py-2 rounded-xl bg-white border border-[#E7EAF2] hover:border-[#4263EB]/40 hover:bg-indigo-50/40 text-xs text-[#101B35] font-medium transition-colors cursor-pointer"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
+                  {(voiceLanguage === 'hinglish' ? STARTER_PROMPTS_HINGLISH : STARTER_PROMPTS_EN).map(
+                    (prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => void sendMessage(prompt)}
+                        className="w-full text-left px-3 py-2 rounded-xl bg-white border border-[#E7EAF2] hover:border-[#4263EB]/40 hover:bg-indigo-50/40 text-xs text-[#101B35] font-medium transition-colors cursor-pointer"
+                      >
+                        {prompt}
+                      </button>
+                    )
+                  )}
                 </div>
               </div>
             ) : (

@@ -185,7 +185,8 @@ function createHeatCanvasLayer(
 }
 
 export function BoroughMapHeatmap() {
-  const { boroughRows, filteredRecords, filters, setFilterPatch } = useReview();
+  const { boroughRows, filteredRecords, filters, setFilterPatch, voiceLanguage } = useReview();
+  const isHi = voiceLanguage === 'hinglish';
   const [metric, setMetric] = useState<HeatmapMetric>('open');
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -361,14 +362,18 @@ export function BoroughMapHeatmap() {
         <div>
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-[#4263EB]" />
-            <h2 className="font-display text-sm font-bold text-[#101B35]">
-              NYC Geographic Heatmap (OpenStreetMap)
+            <h2 className="font-display text-base font-bold text-[#101B35]">
+              {isHi ? 'NYC Map Heatmap (Ilaka-war)' : 'NYC Geographic Heatmap (OpenStreetMap)'}
             </h2>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
             {hasExactCoords
-              ? `Plotting ${coordinatePoints.length.toLocaleString()} geocoded requests in red / yellow / green.`
-              : 'Borough-level intensity mapped onto NYC via OpenStreetMap. Click any borough hotspot to filter.'}
+              ? isHi
+                ? `${coordinatePoints.length.toLocaleString()} requests laal / peele / hare rang mein.`
+                : `Plotting ${coordinatePoints.length.toLocaleString()} geocoded requests in red / yellow / green.`
+              : isHi
+                ? 'Borough ke hisab se bheed map par. Filter karne ke liye kisi borough par click karein.'
+                : 'Borough-level intensity mapped onto NYC via OpenStreetMap. Click any borough hotspot to filter.'}
           </p>
         </div>
 
@@ -376,8 +381,8 @@ export function BoroughMapHeatmap() {
           <div className="inline-flex p-0.5 rounded-xl bg-[#F5F7FC] border border-[#E7EAF2]">
             {(
               [
-                { id: 'open', label: 'Open Backlog' },
-                { id: 'total', label: 'Total Volume' },
+                { id: 'open', label: isHi ? 'Open Baki' : 'Open Backlog' },
+                { id: 'total', label: isHi ? 'Kul Volume' : 'Total Volume' },
                 { id: 'openRate', label: 'Open Rate %' },
               ] as { id: HeatmapMetric; label: string }[]
             ).map((opt) => (
@@ -403,7 +408,7 @@ export function BoroughMapHeatmap() {
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-slate-600 bg-[#F5F7FC] border border-[#E7EAF2] hover:bg-slate-100 cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>Reset View</span>
+            <span>{isHi ? 'Map Reset' : 'Reset View'}</span>
           </button>
         </div>
       </div>
@@ -411,18 +416,20 @@ export function BoroughMapHeatmap() {
       {/* Red / Yellow / Green Legend */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-[#F5F7FC] border border-[#E7EAF2] text-[11px] text-slate-600">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="font-semibold text-[#101B35]">Intensity Scale:</span>
+          <span className="font-semibold text-[#101B35]">
+            {isHi ? 'Intensity Scale:' : 'Intensity Scale:'}
+          </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-[#22C55E] border border-[#16A34A]" />
-            <span>Green (Low)</span>
+            <span>{isHi ? 'Hara (Kam)' : 'Green (Low)'}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-[#FACC15] border border-[#D97706]" />
-            <span>Yellow (Moderate)</span>
+            <span>{isHi ? 'Peela (Madhyam)' : 'Yellow (Moderate)'}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-[#EF4444] border border-[#DC2626]" />
-            <span>Red (High Hotspot)</span>
+            <span>{isHi ? 'Laal (Zyada Bheed)' : 'Red (High Hotspot)'}</span>
           </span>
         </div>
 

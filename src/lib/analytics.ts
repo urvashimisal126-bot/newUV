@@ -141,11 +141,14 @@ export function computeBoroughComparison(
 
 export function generateBoroughComparisonNarrative(
   rows: BoroughComparisonRow[],
-  totalValid: number
+  totalValid: number,
+  language: 'en' | 'hinglish' = 'en'
 ): string {
   const validBoroughs = rows.filter((r) => r.borough !== 'Missing / Unspecified');
   if (validBoroughs.length === 0) {
-    return 'No named boroughs are available in the active selection.';
+    return language === 'hinglish'
+      ? 'Is selection mein koi named borough uplabdh nahi hai.'
+      : 'No named boroughs are available in the active selection.';
   }
 
   const byTotal = [...validBoroughs].sort((a, b) => b.totalRequests - a.totalRequests);
@@ -159,6 +162,47 @@ export function generateBoroughComparisonNarrative(
 
   const parts: string[] = [];
   const topVol = byTotal[0];
+  const topOpenPct = byOpenPct[0];
+  const oldest = byOldest[0];
+
+  if (language === 'hinglish') {
+    parts.push(
+      `Is sample (${totalValid.toLocaleString()} records) mein sabse zyada requests ${formatBoroughLabel(
+        topVol.borough
+      )} se aayi hain (${topVol.totalRequests.toLocaleString()}, jo sample ka ${topVol.sharePct.toFixed(
+        1
+      )}% hai).`
+    );
+
+    if (topOpenPct && topOpenPct.openPct !== null) {
+      parts.push(
+        `Lekin known statuses mein sabse zyada open requests ka percentage ${formatBoroughLabel(
+          topOpenPct.borough
+        )} mein hai (${topOpenPct.openPct.toFixed(
+          1
+        )}%, ${topOpenPct.knownStatusCount.toLocaleString()} mein se ${topOpenPct.openCount.toLocaleString()} open)${
+          byOpenCount[0].borough !== topOpenPct.borough
+            ? `, jabki sabse zyada total open count ${formatBoroughLabel(
+                byOpenCount[0].borough
+              )} mein hai (${byOpenCount[0].openCount.toLocaleString()}).`
+            : '.'
+        }`
+      );
+    }
+
+    if (oldest && oldest.oldestOpenAgeDays !== null) {
+      parts.push(
+        `Sample mein sabse purani pending request ${formatBoroughLabel(oldest.borough)} mein hai (#${
+          oldest.oldestOpenId
+        }, reference date se ${oldest.oldestOpenAgeDays.toFixed(
+          1
+        )} din purani). Kyunki yeh ek sampled extract hai aur ismein population data shamil nahi hai, yeh figures per-capita resident rate ke bajaye sampled reporting behavior dikhate hain.`
+      );
+    }
+
+    return parts.join(' ');
+  }
+
   parts.push(
     `In this sample (${totalValid.toLocaleString()} records), ${formatBoroughLabel(
       topVol.borough
@@ -167,7 +211,6 @@ export function generateBoroughComparisonNarrative(
     )}% of sample).`
   );
 
-  const topOpenPct = byOpenPct[0];
   if (topOpenPct && topOpenPct.openPct !== null) {
     parts.push(
       `However, ${formatBoroughLabel(topOpenPct.borough)} has the highest proportion of open requests among known statuses (${topOpenPct.openPct.toFixed(
@@ -180,7 +223,6 @@ export function generateBoroughComparisonNarrative(
     );
   }
 
-  const oldest = byOldest[0];
   if (oldest && oldest.oldestOpenAgeDays !== null) {
     parts.push(
       `The oldest unresolved record in the sample is in ${formatBoroughLabel(oldest.borough)} (#${
