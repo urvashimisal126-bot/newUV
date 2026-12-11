@@ -1,0 +1,8 @@
+{
+  "name": "UVLens",
+  "description": "Morning-shift intelligence platform for NYC 311 service-request exports: surface aging backlogs, normalize borough demand, detect anomalies, compare extracts, and draft shift handoffs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
