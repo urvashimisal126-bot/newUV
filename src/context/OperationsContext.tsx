@@ -93,12 +93,6 @@ interface OperationsContextValue {
   density: DensityMode;
   setDensity: (d: DensityMode) => void;
 
-  copilotOpen: boolean;
-  setCopilotOpen: (open: boolean) => void;
-  copilotPromptQueue: string | null;
-  consumeCopilotPrompt: () => void;
-  askCopilot: (prompt: string) => void;
-
   handoffOpen: boolean;
   setHandoffOpen: (open: boolean) => void;
   shortcutsOpen: boolean;
@@ -107,7 +101,6 @@ interface OperationsContextValue {
   toastMessage: string | null;
   showToast: (msg: string) => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
-  copilotInputRef: React.RefObject<HTMLTextAreaElement | null>;
 }
 
 const OperationsContext = createContext<OperationsContextValue | null>(null);
@@ -183,15 +176,12 @@ export function OperationsProvider({ children }: { children: React.ReactNode }) 
     return saved === 'compact' || saved === 'comfortable' ? saved : 'compact';
   });
 
-  const [copilotOpen, setCopilotOpen] = useState(false);
-  const [copilotPromptQueue, setCopilotPromptQueue] = useState<string | null>(null);
   const [handoffOpen, setHandoffOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const copilotInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -466,15 +456,6 @@ export function OperationsProvider({ children }: { children: React.ReactNode }) 
     [filteredRequests, requests, showToast]
   );
 
-  const askCopilot = useCallback((prompt: string) => {
-    setCopilotOpen(true);
-    setCopilotPromptQueue(prompt);
-  }, []);
-
-  const consumeCopilotPrompt = useCallback(() => {
-    setCopilotPromptQueue(null);
-  }, []);
-
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -485,18 +466,6 @@ export function OperationsProvider({ children }: { children: React.ReactNode }) 
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
           target.isContentEditable);
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCopilotOpen((prev) => {
-          const next = !prev;
-          if (next) {
-            window.setTimeout(() => copilotInputRef.current?.focus(), 60);
-          }
-          return next;
-        });
-        return;
-      }
 
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault();
@@ -529,7 +498,6 @@ export function OperationsProvider({ children }: { children: React.ReactNode }) 
       if (e.key === 'Escape') {
         if (shortcutsOpen) setShortcutsOpen(false);
         else if (handoffOpen) setHandoffOpen(false);
-        else if (copilotOpen) setCopilotOpen(false);
         return;
       }
 
@@ -541,7 +509,7 @@ export function OperationsProvider({ children }: { children: React.ReactNode }) 
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [clearFilters, copilotOpen, handoffOpen, shortcutsOpen, showToast]);
+  }, [clearFilters, handoffOpen, shortcutsOpen, showToast]);
 
   const value: OperationsContextValue = {
     view,
@@ -590,11 +558,6 @@ export function OperationsProvider({ children }: { children: React.ReactNode }) 
     setTheme,
     density,
     setDensity,
-    copilotOpen,
-    setCopilotOpen,
-    copilotPromptQueue,
-    consumeCopilotPrompt,
-    askCopilot,
     handoffOpen,
     setHandoffOpen,
     shortcutsOpen,
@@ -602,7 +565,6 @@ export function OperationsProvider({ children }: { children: React.ReactNode }) 
     toastMessage,
     showToast,
     searchInputRef,
-    copilotInputRef,
   };
 
   return <OperationsContext.Provider value={value}>{children}</OperationsContext.Provider>;

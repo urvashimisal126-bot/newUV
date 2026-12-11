@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Copy, Download, MessageSquareText, X } from 'lucide-react';
+import { Copy, Download, X } from 'lucide-react';
 import { useOperations } from '../context/OperationsContext';
 import { buildHandoffMarkdown } from '../lib/stats';
 
@@ -14,7 +14,6 @@ export function HandoffModal() {
     filters,
     meta,
     showToast,
-    askCopilot,
   } = useOperations();
 
   const markdown = useMemo(() => {
@@ -79,21 +78,7 @@ export function HandoffModal() {
           </pre>
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setHandoffOpen(false);
-              askCopilot(
-                'Review and tighten this shift handoff for the incoming desk supervisor, highlighting the top Unique Keys and verification checks.'
-              );
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 rounded-lg cursor-pointer"
-          >
-            <MessageSquareText className="w-3.5 h-3.5" />
-            <span>Refine with AI Analyst</span>
-          </button>
-
+        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-end gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"

@@ -91,3 +91,111 @@ html.dark .hero-grid-bg {
 html.dark .focus-ring:focus-visible {
   outline-color: #67D5E5;
 }
+
+/* Anomaly Narrative Styles (WCAG AA compliant in light & dark themes) */
+.anomaly-item {
+  border-left: 4px solid #d97706;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.anomaly-item.anomaly-high,
+.anomaly-item.anomaly-critical {
+  border-left-color: #dc2626;
+}
+.anomaly-item.anomaly-critical {
+  background-color: #fef2f2;
+}
+html.dark .anomaly-item.anomaly-critical {
+  background-color: rgba(127, 29, 29, 0.25);
+}
+
+.anomaly-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.anomaly-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.375rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.anomaly-badge.critical,
+.anomaly-badge.high {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+.anomaly-badge.medium {
+  background-color: #b45309;
+  color: #ffffff;
+}
+
+.anomaly-zscore {
+  font-size: 0.75rem;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+html.dark .anomaly-zscore {
+  color: #cbd5e1;
+}
+
+.anomaly-narrative {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #1e293b;
+}
+html.dark .anomaly-narrative {
+  color: #e2e8f0;
+}
+.anomaly-narrative strong {
+  font-weight: 600;
+  color: #0f172a;
+}
+html.dark .anomaly-narrative strong {
+  color: #f8fafc;
+}
+.anomaly-narrative .narrative-delta {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+}
+.anomaly-narrative .narrative-delta.up {
+  color: #b91c1c;
+}
+html.dark .anomaly-narrative .narrative-delta.up {
+  color: #f87171;
+}
+.anomaly-narrative .narrative-delta.down {
+  color: #047857;
+}
+html.dark .anomaly-narrative .narrative-delta.down {
+  color: #34d399;
+}
+.anomaly-narrative .narrative-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  margin-left: 0.375rem;
+}
+.anomaly-narrative .narrative-badge.critical,
+.anomaly-narrative .narrative-badge.high {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+html.dark .anomaly-narrative .narrative-badge.critical,
+html.dark .anomaly-narrative .narrative-badge.high {
+  background-color: rgba(220, 38, 38, 0.25);
+  color: #fecaca;
+}
+.anomaly-narrative .narrative-enrichment {
+  color: #475569;
+  font-size: 0.8rem;
+  margin-left: 0.25rem;
+}
+html.dark .anomaly-narrative .narrative-enrichment {
+  color: #cbd5e1;
+}

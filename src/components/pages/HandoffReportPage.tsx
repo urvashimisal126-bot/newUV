@@ -9,11 +9,26 @@ import {
   RotateCcw,
   Scale,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react';
 import { useReview } from '../../context/ReviewContext';
 import { buildShiftHandoffReport, exportHandoffPdf, formatBoroughLabel } from '../../lib/analytics';
 import { formatSnapshotDateTime } from '../../lib/dates';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+
+const BOROUGH_PIE_COLORS = ['#4263EB', '#14B8A6', '#F59E0B', '#EF4444', '#8B5CF6', '#64748B'];
+const AGED_BAR_COLORS = ['#DC2626', '#E11D48', '#EA580C', '#D97706', '#F59E0B'];
 
 export function HandoffReportPage() {
   const {
@@ -30,7 +45,7 @@ export function HandoffReportPage() {
   } = useReview();
 
   const [draftText, setDraftText] = useState('');
-  const [aiPolishing, setAiPolishing] = useState(false);
+  const [boroughChartMode, setBoroughChartMode] = useState<'bar' | 'pie'>('bar');
 
   const regenerate = useCallback(() => {
     if (!report) return;
@@ -64,65 +79,32 @@ export function HandoffReportPage() {
     };
   }, [filteredRecords]);
 
-  const handlePolishWithAi = async () => {
-    if (!draftText.trim() || aiPolishing) return;
-    setAiPolishing(true);
-    try {
-      const res = await fetch('/api/copilot', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [
-            {
-              role: 'user',
-              text: 'Rewrite this verified shift handoff report into crisp executive bullet points for the incoming morning desk team. Keep every number, Unique ID, data quality warning, and sample limitation verbatim—do not invent or extrapolate any figures.',
-            },
-          ],
-          contextSummary: draftText,
-          thinkingDepth: 'fast',
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'AI summary unavailable.' }));
-        showToast(err.error || 'AI summary unavailable; deterministic report remains ready.', 'error');
-        return;
-      }
-      const reader = res.body?.getReader();
-      if (!reader) return;
-      const decoder = new TextDecoder();
-      let buf = '';
-      let acc = '';
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += decoder.decode(value, { stream: true });
-        const parts = buf.split('\n\n');
-        buf = parts.pop() || '';
-        for (const p of parts) {
-          const line = p.trim();
-          if (!line.startsWith('data:')) continue;
-          const evt = JSON.parse(line.slice(5).trim()) as {
-            type: string;
-            text?: string;
-            message?: string;
-          };
-          if (evt.type === 'delta' && evt.text) {
-            acc += evt.text;
-          } else if (evt.type === 'error') {
-            showToast(evt.message || 'AI summary error', 'error');
-          }
-        }
-      }
-      if (acc.trim()) {
-        setDraftText(acc.trim());
-        showToast('Polished report narrative using verified statistics');
-      }
-    } catch {
-      showToast('AI summary unavailable; deterministic report remains ready.', 'error');
-    } finally {
-      setAiPolishing(false);
-    }
-  };
+  const boroughVisualData = useMemo(
+    () =>
+      boroughRows.slice(0, 6).map((b, idx) => ({
+        name: formatBoroughLabel(b.borough),
+        total: b.totalRequests,
+        open: b.openCount,
+        closed: b.closedCount,
+        sharePct: Number(b.sharePct.toFixed(1)),
+        openPct: b.openPct !== null ? Number(b.openPct.toFixed(1)) : 0,
+        color: BOROUGH_PIE_COLORS[idx % BOROUGH_PIE_COLORS.length],
+      })),
+    [boroughRows]
+  );
+
+  const oldestTop5Data = useMemo(
+    () =>
+      agedRecords.slice(0, 5).map((a, idx) => ({
+        uniqueId: a.record.uniqueId,
+        label: `#${a.record.uniqueId.slice(-6)} · ${formatBoroughLabel(a.record.borough)}`,
+        fullLabel: `#${a.record.uniqueId} · ${formatBoroughLabel(a.record.borough)}`,
+        problem: a.record.complaintTypeRaw,
+        ageDays: Number(a.ageDays.toFixed(1)),
+        color: AGED_BAR_COLORS[idx % AGED_BAR_COLORS.length],
+      })),
+    [agedRecords]
+  );
 
   if (!report) {
     return (
@@ -155,16 +137,6 @@ export function HandoffReportPage() {
           >
             <RotateCcw className="w-3.5 h-3.5 text-[#4263EB]" />
             <span>Generate Summary</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handlePolishWithAi()}
-            disabled={aiPolishing}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-900 bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-xl cursor-pointer disabled:opacity-50 transition-colors"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#14B8A6]" />
-            <span>{aiPolishing ? 'Polishing...' : 'AI Narrative Polish'}</span>
           </button>
 
           <button
@@ -232,50 +204,177 @@ export function HandoffReportPage() {
       {/* Structured Operations Report Summary Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="p-5 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3">
-          <div className="flex items-center gap-2 text-[#101B35]">
-            <Scale className="w-4 h-4 text-[#4263EB]" />
-            <h2 className="font-display text-sm font-bold">Borough Comparison Highlights</h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[#101B35]">
+              <Scale className="w-4 h-4 text-[#4263EB]" />
+              <h2 className="font-display text-sm font-bold">Borough Comparison Highlights</h2>
+            </div>
+            <div className="inline-flex p-0.5 rounded-xl bg-[#F5F7FC] border border-[#E7EAF2]">
+              <button
+                type="button"
+                onClick={() => setBoroughChartMode('bar')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                  boroughChartMode === 'bar'
+                    ? 'bg-white text-[#101B35] shadow-xs'
+                    : 'text-slate-500 hover:text-[#101B35]'
+                }`}
+              >
+                Bar Chart
+              </button>
+              <button
+                type="button"
+                onClick={() => setBoroughChartMode('pie')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                  boroughChartMode === 'pie'
+                    ? 'bg-white text-[#101B35] shadow-xs'
+                    : 'text-slate-500 hover:text-[#101B35]'
+                }`}
+              >
+                Pie Chart
+              </button>
+            </div>
           </div>
-          <div className="divide-y divide-[#E7EAF2] text-xs">
-            {boroughRows.slice(0, 6).map((b) => (
-              <div key={b.borough} className="py-2 flex items-center justify-between gap-2">
-                <span className="font-semibold text-[#101B35]">{formatBoroughLabel(b.borough)}</span>
-                <span className="font-mono tabular-nums text-slate-600">
-                  {b.totalRequests.toLocaleString()} ({b.sharePct.toFixed(1)}%) ·{' '}
-                  <strong className="text-amber-700">
-                    {b.openPct !== null ? `${b.openPct.toFixed(1)}% open` : 'N/A'}
-                  </strong>
-                </span>
-              </div>
-            ))}
+
+          <div className="h-60">
+            {boroughVisualData.length === 0 ? (
+              <p className="text-xs text-slate-500 py-10 text-center">No borough data in view.</p>
+            ) : boroughChartMode === 'bar' ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={boroughVisualData}
+                  margin={{ top: 8, right: 12, left: -12, bottom: 4 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E7EAF2" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: 12,
+                      border: '1px solid #E7EAF2',
+                      fontSize: 12,
+                    }}
+                    formatter={(value: unknown, name: unknown) => [
+                      Number(value).toLocaleString(),
+                      String(name),
+                    ]}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="closed" name="Closed" stackId="b" fill="#10B981" />
+                  <Bar dataKey="open" name="Open" stackId="b" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={boroughVisualData}
+                    dataKey="total"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={45}
+                    outerRadius={78}
+                    paddingAngle={2}
+                  >
+                    {boroughVisualData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: 12,
+                      border: '1px solid #E7EAF2',
+                      fontSize: 12,
+                    }}
+                    formatter={(value: unknown, _name: unknown, props: { payload?: { sharePct?: number; openPct?: number } }) => [
+                      `${Number(value).toLocaleString()} (${props?.payload?.sharePct ?? 0}% share · ${props?.payload?.openPct ?? 0}% open)`,
+                      'Requests',
+                    ]}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </section>
 
         <section className="p-5 rounded-2xl bg-white border border-[#E7EAF2] shadow-[0_1px_3px_rgba(16,27,53,0.04)] space-y-3">
-          <div className="flex items-center gap-2 text-[#101B35]">
-            <Clock className="w-4 h-4 text-red-600" />
-            <h2 className="font-display text-sm font-bold">Oldest Unresolved Requests (Top 5)</h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[#101B35]">
+              <Clock className="w-4 h-4 text-red-600" />
+              <h2 className="font-display text-sm font-bold">Oldest Unresolved Requests (Top 5)</h2>
+            </div>
+            <span className="text-[11px] text-slate-500">Click bar or ID to inspect</span>
           </div>
-          {agedRecords.length === 0 ? (
-            <p className="text-xs text-slate-500">No open requests with valid timestamps in view.</p>
+          {oldestTop5Data.length === 0 ? (
+            <p className="text-xs text-slate-500 py-10 text-center">
+              No open requests with valid timestamps in view.
+            </p>
           ) : (
-            <div className="divide-y divide-[#E7EAF2] text-xs">
-              {agedRecords.slice(0, 5).map((a) => (
-                <div key={a.record.uniqueId} className="py-2 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      inspectRecordsWithFilter({ statusGroup: 'open' }, a.record.uniqueId)
-                    }
-                    className="font-mono font-semibold text-[#4263EB] hover:underline cursor-pointer truncate"
+            <div className="space-y-3">
+              <div className="h-48">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={oldestTop5Data}
+                    layout="vertical"
+                    margin={{ top: 4, right: 24, left: 8, bottom: 4 }}
                   >
-                    #{a.record.uniqueId} · {formatBoroughLabel(a.record.borough)}
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E7EAF2" horizontal={false} />
+                    <XAxis
+                      type="number"
+                      tick={{ fontSize: 11, fill: '#64748B' }}
+                      unit="d"
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="label"
+                      width={138}
+                      tick={{ fontSize: 11, fill: '#101B35' }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 12,
+                        border: '1px solid #E7EAF2',
+                        fontSize: 12,
+                      }}
+                      formatter={(value: unknown, _name: unknown, props: { payload?: { fullLabel?: string; problem?: string } }) => [
+                        `${value} days open (${props?.payload?.problem ?? ''})`,
+                        props?.payload?.fullLabel ?? 'Request',
+                      ]}
+                    />
+                    <Bar
+                      dataKey="ageDays"
+                      name="Age (days)"
+                      radius={[0, 6, 6, 0]}
+                      className="cursor-pointer"
+                      onClick={(entry) => {
+                        const payload = (entry as { payload?: { uniqueId?: string } })?.payload;
+                        if (payload?.uniqueId) {
+                          inspectRecordsWithFilter({ statusGroup: 'open' }, payload.uniqueId);
+                        }
+                      }}
+                    >
+                      {oldestTop5Data.map((item) => (
+                        <Cell key={item.uniqueId} fill={item.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E7EAF2]">
+                {oldestTop5Data.map((a) => (
+                  <button
+                    key={a.uniqueId}
+                    type="button"
+                    onClick={() => inspectRecordsWithFilter({ statusGroup: 'open' }, a.uniqueId)}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-50 border border-red-200 text-[11px] font-mono font-semibold text-red-700 hover:bg-red-100 cursor-pointer transition-colors"
+                  >
+                    <span>#{a.uniqueId}</span>
+                    <span className="text-red-500">· {a.ageDays}d</span>
                   </button>
-                  <span className="font-mono tabular-nums font-semibold text-red-700 shrink-0">
-                    {a.ageDays.toFixed(1)}d
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </section>

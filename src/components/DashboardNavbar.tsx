@@ -3,7 +3,6 @@ import {
   Check,
   Keyboard,
   Menu,
-  MessageSquareText,
   Monitor,
   Moon,
   SlidersHorizontal,
@@ -30,8 +29,6 @@ export function DashboardNavbar() {
     setTheme,
     density,
     setDensity,
-    copilotOpen,
-    setCopilotOpen,
     setShortcutsOpen,
     anomalies,
   } = useOperations();
@@ -109,23 +106,8 @@ export function DashboardNavbar() {
           })}
         </nav>
 
-        {/* Zone 3: Primary Copilot action + compact workspace settings menu */}
+        {/* Zone 3: Compact workspace settings menu */}
         <div className="flex items-center gap-2 shrink-0" ref={menuRef}>
-          <button
-            type="button"
-            onClick={() => setCopilotOpen(!copilotOpen)}
-            aria-expanded={copilotOpen}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs md:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 focus-ring cursor-pointer ${
-              copilotOpen
-                ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                : 'bg-teal-600 hover:bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400'
-            }`}
-          >
-            <MessageSquareText className="w-4 h-4" />
-            <span>AI Analyst</span>
-            <kbd className="hidden lg:inline-block text-[11px] font-mono opacity-80">⌘K</kbd>
-          </button>
-
           <div className="relative">
             <button
               type="button"

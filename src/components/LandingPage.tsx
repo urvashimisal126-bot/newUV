@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   FileSpreadsheet,
   GitCompareArrows,
-  MessageSquareText,
+  FileText,
   Upload,
 } from 'lucide-react';
 import { useOperations } from '../context/OperationsContext';
@@ -319,14 +319,14 @@ export function LandingPage() {
 
             <article className="p-6 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-transform duration-150 hover:-translate-y-0.5">
               <div className="w-9 h-9 rounded bg-slate-100 dark:bg-slate-700/60 flex items-center justify-center text-teal-700 dark:text-teal-400">
-                <MessageSquareText className="w-5 h-5" />
+                <FileText className="w-5 h-5" />
               </div>
               <h3 className="mt-4 font-display text-base font-semibold text-slate-900 dark:text-slate-100">
-                AI Analyst Copilot &amp; Handoff
+                Shift Handoff Brief
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                Ask why a borough spiked, trigger live dashboard filters via tool calls, inspect
-                underlying records, and export a structured Markdown shift handoff.
+                Inspect underlying records, summarize aging backlogs, and export a structured
+                Markdown shift handoff.
               </p>
             </article>
           </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { SidebarShell } from './components/SidebarShell';
+import { DashboardChatbot } from './components/DashboardChatbot';
 import { AgingPage } from './components/pages/AgingPage';
 import { BoroughComparisonPage } from './components/pages/BoroughComparisonPage';
 import { ClassificationPage } from './components/pages/ClassificationPage';
@@ -75,6 +76,7 @@ function PageRouter() {
           </motion.div>
         )}
       </AnimatePresence>
+      <DashboardChatbot />
     </SidebarShell>
   );
 }

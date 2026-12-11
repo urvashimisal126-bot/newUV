@@ -3,7 +3,6 @@ import { X } from 'lucide-react';
 import { useOperations } from '../context/OperationsContext';
 
 const SHORTCUTS = [
-  { keys: '⌘ / Ctrl + K', desc: 'Toggle AI Analyst Copilot drawer' },
   { keys: '⌘ / Ctrl + Shift + F', desc: 'Jump to Visualizations & focus search' },
   { keys: '⌘ / Ctrl + Shift + C', desc: 'Clear all active filters' },
   { keys: '⌘ / Ctrl + 1–4', desc: 'Switch tabs (Brief, Viz, Compare, Anomalies)' },

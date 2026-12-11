@@ -1,7 +1,7 @@
 import React from 'react';
-import { AlertTriangle, ArrowUpRight, MessageSquareText } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight } from 'lucide-react';
 import { useOperations } from '../context/OperationsContext';
-import { formatShortDay } from '../lib/dates';
+import { buildAnomalyCardContent, DEV_CONTEXT } from '../lib/narratives';
 import { formatBoroughName } from '../lib/stats';
 
 export function AnomalyPanel() {
@@ -13,7 +13,6 @@ export function AnomalyPanel() {
     setActiveTab,
     setActiveChart,
     focusRequestRow,
-    askCopilot,
   } = useOperations();
 
   const topAnomaly = anomalies[0];
@@ -73,84 +72,69 @@ export function AnomalyPanel() {
         </div>
       ) : (
         <div className="space-y-3">
-          {anomalies.map((a) => (
-            <article
-              key={a.id}
-              className="p-5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle
-                    className={`w-4 h-4 shrink-0 ${
-                      a.severity === 'high'
-                        ? 'text-red-600 dark:text-red-400'
-                        : 'text-amber-600 dark:text-amber-400'
-                    }`}
+          {anomalies.slice(0, 10).map((a) => {
+            const { html, severity, zScore } = buildAnomalyCardContent(a, DEV_CONTEXT);
+            return (
+              <article
+                key={a.id}
+                className={`anomaly-item anomaly-${severity} p-5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col lg:flex-row lg:items-center justify-between gap-4`}
+              >
+                <div className="space-y-2">
+                  <div className="anomaly-header">
+                    <AlertTriangle
+                      aria-hidden="true"
+                      className={`w-4 h-4 shrink-0 ${
+                        severity === 'high' || severity === 'critical'
+                          ? 'text-red-600 dark:text-red-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    />
+                    <span className={`anomaly-badge ${severity}`}>
+                      {severity.toUpperCase()}
+                    </span>
+                    <span className="anomaly-zscore">z = {zScore.toFixed(1)}</span>
+                  </div>
+
+                  <div
+                    className="anomaly-narrative"
+                    dangerouslySetInnerHTML={{ __html: html }}
                   />
-                  <h2 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
-                    {formatBoroughName(a.borough)} · {a.problem}
-                  </h2>
+
+                  {a.sampleKeys.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span>Traceable keys:</span>
+                      {a.sampleKeys.slice(0, 4).map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => focusRequestRow(k, true)}
+                          className="font-mono text-teal-700 dark:text-teal-400 hover:underline cursor-pointer focus-ring rounded"
+                        >
+                          #{k}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                <p className="text-sm text-slate-600 dark:text-slate-300 font-mono tabular-nums">
-                  {a.latestCount} requests on {formatShortDay(a.latestDay)} · Baseline:{' '}
-                  {a.baselineMean.toFixed(1)} &plusmn; {a.baselineStd.toFixed(1)} ·{' '}
-                  <span className="font-semibold text-red-700 dark:text-red-400">
-                    +{Math.round(a.pctChange)}% (z={a.zScore.toFixed(1)})
-                  </span>
-                </p>
-
-                {a.sampleKeys.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span>Traceable keys:</span>
-                    {a.sampleKeys.slice(0, 4).map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        onClick={() => focusRequestRow(k, true)}
-                        className="font-mono text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
-                      >
-                        #{k}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearFilters();
-                    setFilterPatch({ borough: a.borough, problem: a.problem, day: a.latestDay });
-                    setActiveChart('timeline');
-                    setActiveTab('viz');
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-md cursor-pointer"
-                >
-                  <span>View in Visualizations</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    askCopilot(
-                      `Explain the ${formatBoroughName(a.borough)} ${a.problem} spike on ${formatShortDay(
-                        a.latestDay
-                      )} (${a.latestCount} requests vs ${a.baselineMean.toFixed(
-                        1
-                      )} baseline, +${Math.round(a.pctChange)}%). Filter to those requests and suggest operational cross-references.`
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400 rounded-md cursor-pointer"
-                >
-                  <MessageSquareText className="w-3.5 h-3.5" />
-                  <span>Explain</span>
-                </button>
-              </div>
-            </article>
-          ))}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearFilters();
+                      setFilterPatch({ borough: a.borough, problem: a.problem, day: a.latestDay });
+                      setActiveChart('timeline');
+                      setActiveTab('viz');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-md cursor-pointer focus-ring"
+                  >
+                    <span>View in Visualizations</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 

@@ -136,8 +136,3 @@ export interface ExtractDiff {
   agedRequests: ServiceRequest[];
   reopenedRequests: ServiceRequest[];
 }
-
-export interface CopilotAction {
-  type: 'applyFilter' | 'clearFilters' | 'navigateToTab' | 'exportCSV' | 'inspectRequest';
-  payload: Record<string, string>;
-}
