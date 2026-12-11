@@ -1,4 +1,6 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+dotenv.config();
+dotenv.config({ path: '.env.local', override: true });
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -9,6 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
 const isProd = process.env.NODE_ENV === 'production';
 
 const copilotTools: FunctionDeclaration[] = [
@@ -251,7 +254,7 @@ ${contextSummary}`;
 
     try {
       const stream = await ai.models.generateContentStream({
-        model: 'gemini-4-hydrogen',
+        model: GEMINI_MODEL,
         contents,
         config: {
           systemInstruction,
@@ -293,7 +296,7 @@ ${contextSummary}`;
         // If the model emitted tool calls without a follow-up summary, run the tool-response turn
         if (emittedText.trim().length < 15) {
           const followUpStream = await ai.models.generateContentStream({
-            model: 'gemini-4-hydrogen',
+            model: GEMINI_MODEL,
             contents: [
               ...contents,
               {

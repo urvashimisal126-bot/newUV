@@ -29,6 +29,7 @@ import { formatBoroughLabel } from '../../lib/analytics';
 import { formatShortDay, formatSnapshotDateTime } from '../../lib/dates';
 import type { AgeBucket } from '../../types/dataset';
 import { GlobalFilterBar } from '../GlobalFilterBar';
+import { BoroughMapHeatmap } from '../charts/BoroughMapHeatmap';
 import { AnimatedNumber, formatAgeBucketLabel, getCategoryMeta } from '../ui/CivicUI';
 
 const AGE_BUCKETS: { raw: AgeBucket; label: string; color: string }[] = [
@@ -841,6 +842,9 @@ export function DashboardPage() {
           )}
         </section>
       </div>
+
+      {/* NYC Geographic Heatmap (OpenStreetMap) */}
+      <BoroughMapHeatmap />
     </div>
   );
 }

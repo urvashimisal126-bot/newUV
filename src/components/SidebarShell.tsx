@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Clock,
   FileText,
-  Info,
   Layers,
   Menu,
   Scale,
@@ -80,7 +79,10 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
     activePage === id || (id === 'upload' && activePage === 'validation');
 
   const renderNav = (isCollapsed: boolean, onNavigate?: () => void) => (
-    <nav aria-label="Primary sections" className="px-3 py-4 space-y-5 overflow-y-auto flex-1">
+    <nav
+      aria-label="Primary sections"
+      className="px-3 py-4 space-y-5 overflow-y-auto flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       {NAV_GROUPS.map((group) => (
         <div key={group.label} className="space-y-1">
           {!isCollapsed && (
@@ -101,18 +103,15 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
                   onNavigate?.();
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`group relative w-full flex items-center ${
-                  isCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-                } py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150 cursor-pointer focus-ring text-left ${
-                  active
+                className={`group relative w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
+                  } py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150 cursor-pointer focus-ring text-left ${active
                     ? 'bg-[#4263EB] text-white shadow-[0_4px_14px_rgba(66,99,235,0.35)]'
                     : 'text-slate-300 hover:bg-white/8 hover:text-white'
-                }`}
+                  }`}
               >
                 <Icon
-                  className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
-                    active ? 'text-white' : 'text-slate-400 group-hover:text-[#67D5E5]'
-                  }`}
+                  className={`w-4 h-4 shrink-0 transition-transform duration-150 ${active ? 'text-white' : 'text-slate-400 group-hover:text-[#67D5E5]'
+                    }`}
                 />
                 {!isCollapsed && <span className="truncate">{item.title}</span>}
               </button>
@@ -129,14 +128,12 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex bg-[#F5F7FC] text-[#101B35]">
       {/* Desktop Dark Navy Sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 bg-[#101B35] text-white border-r border-white/10 z-30 transition-[width] duration-200 ${
-          collapsed ? 'lg:w-[76px]' : 'lg:w-64'
-        }`}
+        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 bg-[#101B35] text-white border-r border-white/10 z-30 transition-[width] duration-200 ${collapsed ? 'lg:w-[76px]' : 'lg:w-64'
+          }`}
       >
         <div
-          className={`h-16 px-4 border-b border-white/10 flex items-center ${
-            collapsed ? 'justify-center' : 'justify-between'
-          } shrink-0`}
+          className={`h-16 px-4 border-b border-white/10 flex items-center ${collapsed ? 'justify-center' : 'justify-between'
+            } shrink-0`}
         >
           <button
             type="button"
@@ -185,36 +182,6 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
         )}
 
         {renderNav(collapsed)}
-
-        <div className="p-3 border-t border-white/10 text-[11px] text-slate-300 space-y-2 shrink-0">
-          {!collapsed && (
-            <div className="px-2 py-2 rounded-xl bg-white/5 border border-white/10 space-y-1">
-              <div className="font-medium text-white truncate">
-                {report ? report.fileName : 'No dataset loaded'}
-              </div>
-              <div className="font-mono tabular-nums text-[10px] text-slate-400">
-                {report
-                  ? `${report.validRecords.toLocaleString()} valid · ${report.distinctDays.length} day(s)`
-                  : 'Ready for CSV / Excel'}
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            title="Platform Scope & Guide"
-            onClick={() => setActivePage('welcome')}
-            className={`w-full flex items-center ${
-              collapsed ? 'justify-center px-2' : 'gap-2 px-3'
-            } py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-              activePage === 'welcome'
-                ? 'bg-white/15 text-white'
-                : 'text-slate-300 hover:bg-white/10 hover:text-white'
-            }`}
-          >
-            <Info className="w-3.5 h-3.5 text-[#67D5E5] shrink-0" />
-            {!collapsed && <span className="truncate">Dataset Scope &amp; Guide</span>}
-          </button>
-        </div>
       </aside>
 
       {/* Mobile Sidebar Drawer */}
@@ -254,28 +221,14 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             {renderNav(false, () => setMobileOpen(false))}
-            <div className="p-3 border-t border-white/10">
-              <button
-                type="button"
-                onClick={() => {
-                  setActivePage('welcome');
-                  setMobileOpen(false);
-                }}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-white/10 cursor-pointer"
-              >
-                <Info className="w-3.5 h-3.5 text-[#67D5E5]" />
-                <span>Dataset Scope &amp; Guide</span>
-              </button>
-            </div>
           </aside>
         </div>
       )}
 
       {/* Main Content Area */}
       <div
-        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-200 ${
-          collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'
-        }`}
+        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-200 ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'
+          }`}
       >
         <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-sm border-b border-[#E7EAF2] px-4 md:px-7 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
